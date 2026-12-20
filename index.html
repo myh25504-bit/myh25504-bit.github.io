@@ -7,6 +7,9 @@
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#059669" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#059669" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -109,6 +112,73 @@
     .receipt-modern { font-family: 'Inter', system-ui, sans-serif; font-size: 11px; line-height: 1.5; border-top: 5px solid var(--accent); }
     .receipt-dashed { border-top: 1px dashed #64748b; margin: 8px 0; }
     .receipt-solid { border-top: 1px solid #e2e8f0; margin: 8px 0; }
+
+    /* Styling Bottom Navigation (Floating Dock) */
+    .bottom-nav-wrap {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+    .bottom-nav-bar {
+      background-color: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 14px 36px -8px rgba(15, 23, 42, 0.18), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="slate"] .bottom-nav-bar {
+      background-color: rgba(30, 41, 59, 0.88);
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    .bottom-nav-btn {
+      position: relative;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.18s ease, background-color 0.18s ease;
+    }
+    .bottom-nav-btn:active {
+      transform: scale(0.88);
+    }
+    .bottom-nav-btn.is-active .bottom-nav-icon {
+      transform: translateY(-2px);
+    }
+    .bottom-nav-pill {
+      width: 20px;
+      height: 3px;
+      border-radius: 9999px;
+      background-color: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      transition: all 0.2s ease;
+    }
+    .bottom-nav-fab {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+      box-shadow: 0 10px 24px -4px var(--accent), 0 0 0 4px rgba(255, 255, 255, 0.9);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    }
+    html[data-theme="slate"] .bottom-nav-fab {
+      box-shadow: 0 10px 24px -4px var(--accent), 0 0 0 4px rgba(30, 41, 59, 0.95);
+    }
+    .bottom-nav-fab:hover {
+      transform: translateY(-2px) scale(1.04);
+    }
+    .sidebar-nav-btn {
+      position: relative;
+      transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+    }
+    .sidebar-nav-btn:hover:not(.is-active) {
+      transform: translateX(4px);
+    }
+    .sidebar-nav-btn.is-active {
+      box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.18);
+    }
+    .sidebar-nav-btn.is-active::before {
+      content: '';
+      position: absolute;
+      left: -6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 4px;
+      height: 22px;
+      border-radius: 9999px;
+      background-color: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
 
     @media print {
       .no-print { display: none !important; }
@@ -226,6 +296,7 @@
         dashCategory: 'SEMUA', dashSort: 'name_asc', dashSearch: '',
         masterCategory: 'SEMUA', masterSort: 'name_asc', masterSearch: '',
         dbCategory: 'SEMUA', dbSort: 'name_asc', dbSearch: '',
+        catSearch: '',
         inSort: 'date_desc', outSort: 'date_desc', retSort: 'date_desc', salesSort: 'date_desc',
         inItemId: '', outItemId: '', retItemId: '', retType: 'REJECT',
         posItemId: '', posUnitMode: 'unit', posPromoId: '', posCart: [], posCash: 0, posDiscount: 0, posNote: '',
@@ -823,9 +894,10 @@
                         <td class="p-2.5 cell-nowrap font-extrabold ${isLow ? 'text-amber-600' : 'text-emerald-600'}">${esc(formatStock(totalPcs, it))}</td>
                         <td class="p-2.5 cell-nowrap font-bold">${totalPcs} ${esc(it.satuanIsi || 'Pcs')}</td>
                         <td class="p-2.5 cell-nowrap font-bold">${rupiah(it.sellPricePerPack)}</td>
-                        ${editable ? `<td class="p-2.5 cell-nowrap text-right">
-                          <button type="button" data-action="edit-item" data-id="${esc(it.id)}" class="p-1.5 rounded-lg hover:bg-slate-500/10"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                          <button type="button" data-action="delete-item" data-id="${esc(it.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-500/10"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        ${editable ? `<td class="p-2.5 cell-nowrap text-right space-x-0.5">
+                          <button type="button" data-action="detail-item" data-id="${esc(it.id)}" class="p-1.5 rounded-lg text-sky-600 hover:bg-sky-500/10" title="Detail Barang"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+                          <button type="button" data-action="edit-item" data-id="${esc(it.id)}" class="p-1.5 rounded-lg hover:bg-slate-500/10" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                          <button type="button" data-action="delete-item" data-id="${esc(it.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-500/10" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                         </td>` : ''}
                       </tr>`;
                     }).join('')}
@@ -856,8 +928,62 @@
                 <h3 class="text-sm font-extrabold">Riwayat Barang Masuk</h3>
                 <div class="w-44">${renderDropdown({ id: 'inSort', value: ui.inSort, options: [{ value: 'date_desc', label: 'Terbaru' }, { value: 'date_asc', label: 'Terlama' }, { value: 'name_asc', label: 'Nama (A-Z)' }, { value: 'name_desc', label: 'Nama (Z-A)' }, { value: 'qty_desc', label: 'Jumlah Terbesar' }, { value: 'qty_asc', label: 'Jumlah Terkecil' }] })}</div>
               </div>
-              <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">Tanggal</th><th class="p-2.5 border-b t-border">Barang</th><th class="p-2.5 border-b t-border">Jumlah</th><th class="p-2.5 border-b t-border">Keterangan</th><th class="p-2.5 border-b t-border">Oleh</th></tr></thead><tbody>
-                ${list.length === 0 ? `<tr><td colspan="5" class="p-5 text-center t-muted">Belum ada transaksi.</td></tr>` : list.map(tx => `<tr class="border-b t-border"><td class="p-2.5 cell-nowrap t-muted">${esc(tx.date)} ${esc(tx.time || '')}</td><td class="p-2.5 font-bold">${esc(tx.itemName)}</td><td class="p-2.5 font-extrabold text-emerald-600">+${esc(tx.qtyLabel)}</td><td class="p-2.5">${esc(tx.note || '-')}</td><td class="p-2.5 cell-nowrap">${esc(tx.byUser || '-')}</td></tr>`).join('')}
+              <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">Tanggal</th><th class="p-2.5 border-b t-border">Barang</th><th class="p-2.5 border-b t-border">Jumlah</th><th class="p-2.5 border-b t-border">Keterangan</th><th class="p-2.5 border-b t-border">Oleh</th><th class="p-2.5 border-b t-border text-right">Aksi</th></tr></thead><tbody>
+                ${list.length === 0 ? `<tr><td colspan="6" class="p-5 text-center t-muted">Belum ada transaksi.</td></tr>` : list.map(tx => `<tr class="border-b t-border hover:bg-slate-500/5"><td class="p-2.5 cell-nowrap t-muted">${esc(tx.date)} ${esc(tx.time || '')}</td><td class="p-2.5 font-bold">${esc(tx.itemName)}</td><td class="p-2.5 font-extrabold text-emerald-600">+${esc(tx.qtyLabel)}</td><td class="p-2.5">${esc(tx.note || '-')}</td><td class="p-2.5 cell-nowrap">${esc(tx.byUser || '-')}</td><td class="p-2.5 cell-nowrap text-right"><button type="button" data-action="edit-tx" data-id="${esc(tx.id)}" class="p-1.5 rounded-lg hover:bg-slate-500/10" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-action="delete-tx" data-id="${esc(tx.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-500/10" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td></tr>`).join('')}
+              </tbody></table></div>
+            </div>
+          </div>`;
+      }
+
+      function renderOutView() {
+        const list = sortTransactions(state.transactions.filter(t => t.type === 'out'), ui.outSort);
+        const item = state.items.find(x => x.id === ui.outItemId) || null;
+        return `
+          <div class="space-y-4">
+            <form id="outForm" class="t-surface border rounded-2xl p-4 space-y-3">
+              <h2 class="text-sm font-extrabold flex items-center gap-2"><i data-lucide="package-minus" class="w-4 h-4 text-rose-600"></i> Input Barang Keluar</h2>
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div><label class="block text-[11px] font-bold mb-1">Pilih Barang</label>${renderDropdown({ id: 'outItemId', value: ui.outItemId, placeholder: 'Pilih barang...', options: state.items.map(i => ({ value: i.id, label: `${i.name} (${formatStock(i.stockPieces, i)})` })) })}</div>
+                <div><label class="block text-[11px] font-bold mb-1">Jumlah (${esc(item?.satuanKemasan || 'Kemasan')})</label><input type="number" name="qtyPack" min="0" value="0" class="t-input w-full px-3 py-2.5 rounded-xl text-xs font-semibold" /></div>
+                <div><label class="block text-[11px] font-bold mb-1">Jumlah (${esc(item?.satuanIsi || 'Pcs')})</label><input type="number" name="qtyUnit" min="0" value="1" class="t-input w-full px-3 py-2.5 rounded-xl text-xs font-semibold" /></div>
+                <div><label class="block text-[11px] font-bold mb-1">Keterangan</label><input type="text" name="note" placeholder="Tujuan / catatan keluar" class="t-input w-full px-3 py-2.5 rounded-xl text-xs font-semibold" /></div>
+              </div>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Simpan Barang Keluar</button>
+            </form>
+            <div class="t-surface border rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold">Riwayat Barang Keluar</h3>
+                <div class="w-44">${renderDropdown({ id: 'outSort', value: ui.outSort, options: [{ value: 'date_desc', label: 'Terbaru' }, { value: 'date_asc', label: 'Terlama' }, { value: 'name_asc', label: 'Nama (A-Z)' }, { value: 'name_desc', label: 'Nama (Z-A)' }, { value: 'qty_desc', label: 'Jumlah Terbesar' }, { value: 'qty_asc', label: 'Jumlah Terkecil' }] })}</div>
+              </div>
+              <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">Tanggal</th><th class="p-2.5 border-b t-border">Barang</th><th class="p-2.5 border-b t-border">Jumlah</th><th class="p-2.5 border-b t-border">Keterangan</th><th class="p-2.5 border-b t-border">Oleh</th><th class="p-2.5 border-b t-border text-right">Aksi</th></tr></thead><tbody>
+                ${list.length === 0 ? `<tr><td colspan="6" class="p-5 text-center t-muted">Belum ada transaksi.</td></tr>` : list.map(tx => `<tr class="border-b t-border hover:bg-slate-500/5"><td class="p-2.5 cell-nowrap t-muted">${esc(tx.date)} ${esc(tx.time || '')}</td><td class="p-2.5 font-bold">${esc(tx.itemName)}</td><td class="p-2.5 font-extrabold text-rose-600">-${esc(tx.qtyLabel)}</td><td class="p-2.5">${esc(tx.note || '-')}</td><td class="p-2.5 cell-nowrap">${esc(tx.byUser || '-')}</td><td class="p-2.5 cell-nowrap text-right"><button type="button" data-action="edit-tx" data-id="${esc(tx.id)}" class="p-1.5 rounded-lg hover:bg-slate-500/10" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-action="delete-tx" data-id="${esc(tx.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-500/10" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td></tr>`).join('')}
+              </tbody></table></div>
+            </div>
+          </div>`;
+      }
+
+      function renderReturnsView() {
+        const list = sortTransactions(state.returns, ui.retSort);
+        const item = state.items.find(x => x.id === ui.retItemId) || null;
+        return `
+          <div class="space-y-4">
+            <form id="retForm" class="t-surface border rounded-2xl p-4 space-y-3">
+              <h2 class="text-sm font-extrabold flex items-center gap-2"><i data-lucide="rotate-ccw" class="w-4 h-4 text-amber-600"></i> Input Reject / Return</h2>
+              <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                <div><label class="block text-[11px] font-bold mb-1">Jenis</label>${renderDropdown({ id: 'retType', value: ui.retType, options: [{ value: 'REJECT', label: 'Reject (Rusak)' }, { value: 'RETURN', label: 'Return Supplier' }] })}</div>
+                <div class="md:col-span-2"><label class="block text-[11px] font-bold mb-1">Barang</label>${renderDropdown({ id: 'retItemId', value: ui.retItemId, placeholder: 'Pilih barang...', options: state.items.map(i => ({ value: i.id, label: `${i.name} (${formatStock(i.stockPieces, i)})` })) })}</div>
+                <div><label class="block text-[11px] font-bold mb-1">Qty (${esc(item?.satuanIsi || 'Pcs')})</label><input type="number" name="qtyUnit" min="1" value="1" class="t-input w-full px-3 py-2.5 rounded-xl text-xs font-semibold" /></div>
+                <div><label class="block text-[11px] font-bold mb-1">Alasan</label><input type="text" name="note" placeholder="Rusak / kadaluarsa" class="t-input w-full px-3 py-2.5 rounded-xl text-xs font-semibold" /></div>
+              </div>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">Simpan Reject / Return</button>
+            </form>
+            <div class="t-surface border rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold">Riwayat Reject / Return</h3>
+                <div class="w-44">${renderDropdown({ id: 'retSort', value: ui.retSort, options: [{ value: 'date_desc', label: 'Terbaru' }, { value: 'date_asc', label: 'Terlama' }, { value: 'name_asc', label: 'Nama (A-Z)' }, { value: 'name_desc', label: 'Nama (Z-A)' }, { value: 'qty_desc', label: 'Jumlah Terbesar' }, { value: 'qty_asc', label: 'Jumlah Terkecil' }] })}</div>
+              </div>
+              <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">Tanggal</th><th class="p-2.5 border-b t-border">Jenis</th><th class="p-2.5 border-b t-border">Barang</th><th class="p-2.5 border-b t-border">Jumlah</th><th class="p-2.5 border-b t-border">Alasan</th><th class="p-2.5 border-b t-border text-right">Aksi</th></tr></thead><tbody>
+                ${list.length === 0 ? `<tr><td colspan="6" class="p-5 text-center t-muted">Belum ada data reject/return.</td></tr>` : list.map(r => `<tr class="border-b t-border hover:bg-slate-500/5"><td class="p-2.5 cell-nowrap t-muted">${esc(r.date)} ${esc(r.time || '')}</td><td class="p-2.5"><span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 font-bold text-[10px]">${esc(r.type)}</span></td><td class="p-2.5 font-bold">${esc(r.itemName)}</td><td class="p-2.5 font-extrabold text-rose-600">-${esc(r.qtyLabel)}</td><td class="p-2.5">${esc(r.note || '-')}</td><td class="p-2.5 cell-nowrap text-right"><button type="button" data-action="edit-return" data-id="${esc(r.id)}" class="p-1.5 rounded-lg hover:bg-slate-500/10" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-action="delete-return" data-id="${esc(r.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-500/10" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td></tr>`).join('')}
               </tbody></table></div>
             </div>
           </div>`;
@@ -1047,13 +1173,16 @@
                   <thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">No. Nota</th><th class="p-2.5 border-b t-border">Tanggal</th><th class="p-2.5 border-b t-border">Item</th><th class="p-2.5 border-b t-border">Total</th><th class="p-2.5 border-b t-border">Kasir</th><th class="p-2.5 border-b t-border text-right">Nota PDF</th></tr></thead>
                   <tbody>
                     ${recentSales.length === 0 ? `<tr><td colspan="6" class="p-5 text-center t-muted">Belum ada transaksi POS.</td></tr>` : recentSales.map(s => `
-                      <tr class="border-b t-border">
+                      <tr class="border-b t-border hover:bg-slate-500/5">
                         <td class="p-2.5 font-mono font-bold cell-nowrap">${esc(s.invoice)}</td>
                         <td class="p-2.5 cell-nowrap t-muted">${esc(s.date)} ${esc(s.time)}</td>
                         <td class="p-2.5">${s.items.length} item</td>
                         <td class="p-2.5 font-extrabold text-emerald-600 cell-nowrap">${rupiah(s.total)}</td>
                         <td class="p-2.5 cell-nowrap">${esc(s.cashier || '-')}</td>
-                        <td class="p-2.5 text-right"><button type="button" data-action="view-receipt" data-id="${esc(s.id)}" class="px-2.5 py-1.5 rounded-lg t-accent-soft text-[11px] font-bold">Lihat / Cetak PDF</button></td>
+                        <td class="p-2.5 cell-nowrap text-right space-x-1">
+                          <button type="button" data-action="view-receipt" data-id="${esc(s.id)}" class="px-2.5 py-1.5 rounded-lg t-accent-soft text-[11px] font-bold">Lihat / Cetak PDF</button>
+                          <button type="button" data-action="delete-sale" data-id="${esc(s.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-500/10" title="Hapus & Kembalikan Stok"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </td>
                       </tr>`).join('')}
                   </tbody>
                 </table>
@@ -1071,110 +1200,83 @@
                 <button type="button" data-action="open-promo-modal" class="px-3.5 py-2 rounded-xl t-accent text-xs font-bold">+ Tambah Promo</button>
               </div>
               <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">Nama Promo</th><th class="p-2.5 border-b t-border">Benefit</th><th class="p-2.5 border-b t-border">Periode</th><th class="p-2.5 border-b t-border">Status</th><th class="p-2.5 border-b t-border text-right">Aksi</th></tr></thead><tbody>
-                ${state.promos.length === 0 ? `<tr><td colspan="5" class="p-5 text-center t-muted">Belum ada promo.</td></tr>` : state.promos.map(p => `<tr class="border-b t-border"><td class="p-2.5 font-bold">${esc(p.name)}</td><td class="p-2.5 font-bold text-emerald-600">${esc(getPromoBadge(p))}</td><td class="p-2.5 t-muted cell-nowrap">${esc(p.startDate || '-')} s/d ${esc(p.endDate || '-')}</td><td class="p-2.5"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${isPromoActive(p) ? 'bg-emerald-500/15 text-emerald-600' : 'bg-slate-500/15 t-muted'}">${isPromoActive(p) ? 'AKTIF' : 'NONAKTIF'}</span></td><td class="p-2.5 text-right"><button type="button" data-action="delete-promo" data-id="${esc(p.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-500/10"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td></tr>`).join('')}
+                ${state.promos.length === 0 ? `<tr><td colspan="5" class="p-5 text-center t-muted">Belum ada promo.</td></tr>` : state.promos.map(p => `<tr class="border-b t-border hover:bg-slate-500/5"><td class="p-2.5 font-bold">${esc(p.name)}</td><td class="p-2.5 font-bold text-emerald-600">${esc(getPromoBadge(p))}</td><td class="p-2.5 t-muted cell-nowrap">${esc(p.startDate || '-')} s/d ${esc(p.endDate || '-')}</td><td class="p-2.5"><button type="button" data-action="toggle-promo-active" data-id="${esc(p.id)}" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-colors ${isPromoActive(p) ? 'bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/25' : 'bg-slate-500/15 t-muted hover:bg-slate-500/25'}" title="Klik untuk ubah status">${isPromoActive(p) ? 'AKTIF' : 'NONAKTIF'}</button></td><td class="p-2.5 cell-nowrap text-right space-x-1"><button type="button" data-action="edit-promo" data-id="${esc(p.id)}" class="p-1.5 rounded-lg hover:bg-slate-500/10" title="Edit Promo"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-action="delete-promo" data-id="${esc(p.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-500/10" title="Hapus Promo"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td></tr>`).join('')}
               </tbody></table></div>
             </div>
           </div>`;
       }
-
-      function renderMasterView() {
-        const categories = ['SEMUA', ...getAllCategories()];
-        let items = state.items.filter(i => {
-          const matchCat = ui.masterCategory === 'SEMUA' || i.category === ui.masterCategory;
-          const q = ui.masterSearch.trim().toLowerCase();
-          return matchCat && (!q || i.name.toLowerCase().includes(q) || (i.sku || '').toLowerCase().includes(q));
-        });
-        items.sort((a, b) => {
-          if (ui.masterSort === 'name_asc') return a.name.localeCompare(b.name);
-          if (ui.masterSort === 'name_desc') return b.name.localeCompare(a.name);
-          if (ui.masterSort === 'price_desc') return num(b.sellPricePerPack) - num(a.sellPricePerPack);
-          if (ui.masterSort === 'price_asc') return num(a.sellPricePerPack) - num(b.sellPricePerPack);
-          const uA = num(a.sellPricePerUnit || (num(a.sellPricePerPack) / Math.max(1, num(a.isiPerKemasan, 1))));
-          const uB = num(b.sellPricePerUnit || (num(b.sellPricePerPack) / Math.max(1, num(b.isiPerKemasan, 1))));
-          if (ui.masterSort === 'unit_price_desc') return uB - uA;
-          if (ui.masterSort === 'unit_price_asc') return uA - uB;
-          if (ui.masterSort === 'isi_desc') return num(b.isiPerKemasan, 1) - num(a.isiPerKemasan, 1);
-          return a.name.localeCompare(b.name);
-        });
-        return `
-          <div class="t-surface border rounded-2xl p-4 space-y-3">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
-              <h2 class="text-sm font-extrabold">Master & Daftar Harga</h2>
-              <div class="flex flex-wrap items-center gap-2">
-                <input type="text" id="masterSearchInput" value="${esc(ui.masterSearch)}" placeholder="Cari nama / SKU..." class="t-input px-3 py-2 rounded-xl text-xs font-semibold w-full sm:w-44" />
-                <div class="w-40">${renderDropdown({ id: 'masterCategory', value: ui.masterCategory, options: categories.map(c => ({ value: c, label: c === 'SEMUA' ? 'Semua Kategori' : c })) })}</div>
-                <div class="w-48">${renderDropdown({ id: 'masterSort', value: ui.masterSort, options: [{ value: 'name_asc', label: 'Nama (A-Z)' }, { value: 'name_desc', label: 'Nama (Z-A)' }, { value: 'price_desc', label: 'Harga Kemasan Tertinggi' }, { value: 'price_asc', label: 'Harga Kemasan Terendah' }, { value: 'unit_price_desc', label: 'Harga Isi Tertinggi' }, { value: 'unit_price_asc', label: 'Harga Isi Terendah' }, { value: 'isi_desc', label: 'Isi Terbanyak' }] })}</div>
-                <button type="button" data-action="open-item-modal" class="px-3.5 py-2 rounded-xl t-accent text-xs font-bold">+ Tambah</button>
-              </div>
-            </div>
-            <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">SKU</th><th class="p-2.5 border-b t-border">Nama</th><th class="p-2.5 border-b t-border">Isi/Kemasan</th><th class="p-2.5 border-b t-border">Harga/Kemasan</th><th class="p-2.5 border-b t-border">Harga/Isi</th><th class="p-2.5 border-b t-border text-right">Edit</th></tr></thead><tbody>
-              ${items.length === 0 ? `<tr><td colspan="6" class="p-5 text-center t-muted">Belum ada data.</td></tr>` : items.map(it => `<tr class="border-b t-border"><td class="p-2.5 font-mono">${esc(it.sku)}</td><td class="p-2.5 font-bold">${esc(it.name)}</td><td class="p-2.5">${num(it.isiPerKemasan, 1)} ${esc(it.satuanIsi)}/${esc(it.satuanKemasan)}</td><td class="p-2.5 font-bold">${rupiah(it.sellPricePerPack)}</td><td class="p-2.5 font-bold text-emerald-600">${rupiah(it.sellPricePerUnit || (num(it.sellPricePerPack) / Math.max(1, num(it.isiPerKemasan, 1))))}</td><td class="p-2.5 text-right"><button type="button" data-action="edit-item" data-id="${esc(it.id)}" class="px-2.5 py-1 rounded-lg t-subtle border font-bold text-[11px]">Edit</button></td></tr>`).join('')}
+            <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">SKU</th><th class="p-2.5 border-b t-border">Nama</th><th class="p-2.5 border-b t-border">Isi/Kemasan</th><th class="p-2.5 border-b t-border">Harga/Kemasan</th><th class="p-2.5 border-b t-border">Harga/Isi</th><th class="p-2.5 border-b t-border text-right">Aksi</th></tr></thead><tbody>
+              ${items.length === 0 ? `<tr><td colspan="6" class="p-5 text-center t-muted">Belum ada data.</td></tr>` : items.map(it => `<tr class="border-b t-border hover:bg-slate-500/5"><td class="p-2.5 font-mono">${esc(it.sku)}</td><td class="p-2.5 font-bold">${esc(it.name)}</td><td class="p-2.5">${num(it.isiPerKemasan, 1)} ${esc(it.satuanIsi)}/${esc(it.satuanKemasan)}</td><td class="p-2.5 font-bold">${rupiah(it.sellPricePerPack)}</td><td class="p-2.5 font-bold text-emerald-600">${rupiah(it.sellPricePerUnit || (num(it.sellPricePerPack) / Math.max(1, num(it.isiPerKemasan, 1))))}</td><td class="p-2.5 cell-nowrap text-right space-x-0.5"><button type="button" data-action="detail-item" data-id="${esc(it.id)}" class="p-1.5 rounded-lg text-sky-600 hover:bg-sky-500/10" title="Detail Barang"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button><button type="button" data-action="edit-item" data-id="${esc(it.id)}" class="p-1.5 rounded-lg hover:bg-slate-500/10" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-action="delete-item" data-id="${esc(it.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-500/10" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td></tr>`).join('')}
             </tbody></table></div>
           </div>`;
       }
 
       function renderCategoriesView() {
+        const q = (ui.catSearch || '').trim().toLowerCase();
+        const allCats = getAllCategories();
+        const list = allCats.filter(c => !q || c.toLowerCase().includes(q));
+        const totalAllPieces = state.items.reduce((s, it) => s + Math.max(0, Math.round(num(it.stockPieces))), 0);
         return `
-          <div class="t-surface border rounded-2xl p-4 space-y-3 max-w-2xl">
-            <h2 class="text-sm font-extrabold">Master Kategori</h2>
-            <form id="addCategoryForm" class="flex gap-2">
-              <input type="text" name="name" required placeholder="Nama kategori baru..." class="t-input flex-1 px-3 py-2 rounded-xl text-xs font-semibold" />
-              <button type="submit" class="px-4 py-2 rounded-xl t-accent text-xs font-bold">Tambah</button>
-            </form>
-            <div class="flex flex-wrap gap-2">
-              ${state.categories.map(c => `<div class="px-3 py-1.5 rounded-xl t-subtle border text-xs font-bold flex items-center gap-2"><span>${esc(c)}</span>${c !== 'Umum' ? `<button type="button" data-action="delete-category" data-val="${esc(c)}" class="text-rose-600 font-black">&times;</button>` : ''}</div>`).join('')}
-            </div>
-          </div>`;
-      }
-
-      function renderUnitsView() {
-        return `
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="t-surface border rounded-2xl p-4 space-y-3">
-              <h2 class="text-sm font-extrabold">Satuan Kemasan (Besar)</h2>
-              <form id="addPackUnitForm" class="flex gap-2"><input type="text" name="name" required placeholder="Contoh: Karton" class="t-input flex-1 px-3 py-2 rounded-xl text-xs font-semibold" /><button type="submit" class="px-4 py-2 rounded-xl t-accent text-xs font-bold">Tambah</button></form>
-              <div class="flex flex-wrap gap-2">${state.packUnits.map(u => `<div class="px-3 py-1.5 rounded-xl t-subtle border text-xs font-bold flex items-center gap-2"><span>${esc(u)}</span><button type="button" data-action="delete-pack-unit" data-val="${esc(u)}" class="text-rose-600 font-black">&times;</button></div>`).join('')}</div>
-            </div>
-            <div class="t-surface border rounded-2xl p-4 space-y-3">
-              <h2 class="text-sm font-extrabold">Satuan Isi (Eceran)</h2>
-              <form id="addIsiUnitForm" class="flex gap-2"><input type="text" name="name" required placeholder="Contoh: Gram" class="t-input flex-1 px-3 py-2 rounded-xl text-xs font-semibold" /><button type="submit" class="px-4 py-2 rounded-xl t-accent text-xs font-bold">Tambah</button></form>
-              <div class="flex flex-wrap gap-2">${state.isiUnits.map(u => `<div class="px-3 py-1.5 rounded-xl t-subtle border text-xs font-bold flex items-center gap-2"><span>${esc(u)}</span><button type="button" data-action="delete-isi-unit" data-val="${esc(u)}" class="text-rose-600 font-black">&times;</button></div>`).join('')}</div>
-            </div>
-          </div>`;
-      }
-
-      function renderAutoView() {
-        const toggles = [
-          { key: 'lowStockAlert', title: 'Peringatan Stok Menipis', desc: 'Tandai warna kuning pada dashboard saat stok kemasan <= batas minimum.' },
-          { key: 'autoSku', title: 'Auto Generate SKU', desc: 'Buat kode SKU otomatis saat menambah barang baru.' },
-          { key: 'autoPricePerUnit', title: 'Hitung Harga Eceran Otomatis', desc: 'Bagi harga jual per kemasan dengan isi per kemasan.' },
-          { key: 'autoCheckerAdjust', title: 'Sesuaikan Stok dari Checker', desc: 'Perbarui stok sistem otomatis saat simpan Checker Harian.' }
-        ];
-        return `
-          <div class="t-surface border rounded-2xl p-4 space-y-3 max-w-2xl">
-            <h2 class="text-sm font-extrabold">Fitur Otomatis</h2>
-            ${toggles.map(t => `<label class="flex items-start gap-3 p-3 rounded-xl t-subtle border cursor-pointer"><input type="checkbox" data-auto-key="${t.key}" ${state.automations[t.key] ? 'checked' : ''} class="w-4 h-4 mt-0.5 accent-emerald-600" /><div><div class="text-xs font-extrabold">${t.title}</div><div class="text-[11px] t-muted">${t.desc}</div></div></label>`).join('')}
-          </div>`;
-      }
-
-      function renderCalendarView() {
-        const d = ui.selectedCalDate;
-        const txList = state.transactions.filter(t => t.date === d);
-        const saleList = state.sales.filter(s => s.date === d);
-        return `
-          <div class="t-surface border rounded-2xl p-4 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-sm font-extrabold">Kalender Tracking Aktivitas</h2>
-              <input type="date" id="calDateInput" value="${esc(d)}" class="t-input px-3 py-2 rounded-xl text-xs font-bold" />
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="p-3 rounded-xl t-subtle border space-y-2">
-                <div class="text-xs font-extrabold">Transaksi Masuk/Keluar (${txList.length})</div>
-                ${txList.length === 0 ? `<div class="text-xs t-muted">Tidak ada transaksi barang di tanggal ini.</div>` : txList.map(t => `<div class="text-xs flex justify-between border-b t-border pb-1"><span><b>${esc(t.itemName)}</b> (${t.type.toUpperCase()})</span><span class="font-bold">${t.type === 'in' ? '+' : '-'}${esc(t.qtyLabel)}</span></div>`).join('')}
+          <div class="space-y-4">
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+              <div class="t-surface border rounded-2xl p-4">
+                <div class="text-[11px] font-bold t-muted">Total Kategori</div>
+                <div class="text-2xl font-black mt-1" style="color: var(--accent);">${allCats.length}</div>
               </div>
-              <div class="p-3 rounded-xl t-subtle border space-y-2">
-                <div class="text-xs font-extrabold">Penjualan POS (${saleList.length})</div>
-                ${saleList.length === 0 ? `<div class="text-xs t-muted">Tidak ada penjualan POS di tanggal ini.</div>` : saleList.map(s => `<div class="text-xs flex justify-between border-b t-border pb-1"><span><b>${esc(s.invoice)}</b></span><span class="font-bold text-emerald-600">${rupiah(s.total)}</span></div>`).join('')}
+              <div class="t-surface border rounded-2xl p-4">
+                <div class="text-[11px] font-bold t-muted">Total SKU Terdaftar</div>
+                <div class="text-2xl font-black mt-1">${state.items.length}</div>
+              </div>
+              <div class="t-surface border rounded-2xl p-4 col-span-2 md:col-span-1">
+                <div class="text-[11px] font-bold t-muted">Total Stok (Isi)</div>
+                <div class="text-2xl font-black mt-1 text-emerald-600">${totalAllPieces.toLocaleString('id-ID')}</div>
+              </div>
+            </div>
+            <div class="t-surface border rounded-2xl p-4 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-extrabold">Master Kategori</h2>
+                  <p class="text-[11px] t-muted">Kelola kategori produk beserta statistik SKU &amp; total stok (isi) secara real-time.</p>
+                </div>
+                <input type="text" id="catSearchInput" value="${esc(ui.catSearch || '')}" placeholder="Cari kategori..." class="t-input px-3 py-2 rounded-xl text-xs font-semibold w-full sm:w-52" />
+              </div>
+              <form id="addCategoryForm" class="flex gap-2">
+                <input type="text" name="name" required placeholder="Tambah nama kategori baru..." class="t-input flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold" />
+                <button type="submit" class="px-4 py-2.5 rounded-xl t-accent text-xs font-extrabold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Tambah</button>
+              </form>
+              <div class="auto-table-wrap border t-border">
+                <table class="auto-table text-xs">
+                  <thead class="t-subtle">
+                    <tr class="text-left font-bold t-muted">
+                      <th class="p-2.5 border-b t-border">Nama Kategori</th>
+                      <th class="p-2.5 border-b t-border">Jumlah SKU</th>
+                      <th class="p-2.5 border-b t-border">Total Stok (Isi)</th>
+                      <th class="p-2.5 border-b t-border text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${list.length === 0 ? `<tr><td colspan="4" class="p-5 text-center t-muted">Kategori tidak ditemukan.</td></tr>` : list.map(c => {
+                      const catItems = state.items.filter(it => (it.category || 'Umum') === c);
+                      const count = catItems.length;
+                      const sumPieces = catItems.reduce((s, it) => s + Math.max(0, Math.round(num(it.stockPieces))), 0);
+                      return `<tr class="border-b t-border hover:bg-slate-500/5">
+                        <td class="p-2.5 font-bold flex items-center gap-2">
+                          <span class="w-2.5 h-2.5 rounded-full" style="background-color: var(--accent);"></span>
+                          <span>${esc(c)}</span>
+                          ${c === 'Umum' ? `<span class="px-1.5 py-0.5 rounded bg-slate-500/15 text-[9px] font-bold t-muted">DEFAULT</span>` : ''}
+                        </td>
+                        <td class="p-2.5 cell-nowrap"><span class="px-2.5 py-1 rounded-lg t-accent-soft font-extrabold">${count} SKU</span></td>
+                        <td class="p-2.5 cell-nowrap font-bold">${sumPieces.toLocaleString('id-ID')} Isi</td>
+                        <td class="p-2.5 cell-nowrap text-right space-x-1">
+                          ${c !== 'Umum' ? `
+                            <button type="button" data-action="edit-category" data-val="${esc(c)}" class="p-1.5 rounded-lg hover:bg-slate-500/10" title="Ubah Nama"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" data-action="delete-category" data-val="${esc(c)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-500/10" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                          ` : `<span class="text-[11px] t-muted italic">Dilindungi</span>`}
+                        </td>
+                      </tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>`;
@@ -1206,13 +1308,14 @@
                 <input type="text" id="dbSearchInput" value="${esc(ui.dbSearch)}" placeholder="Cari nama / SKU..." class="t-input px-3 py-2 rounded-xl text-xs font-semibold w-full sm:w-44" />
                 <div class="w-40">${renderDropdown({ id: 'dbCategory', value: ui.dbCategory, options: categories.map(c => ({ value: c, label: c === 'SEMUA' ? 'Semua Kategori' : c })) })}</div>
                 <div class="w-44">${renderDropdown({ id: 'dbSort', value: ui.dbSort, options: [{ value: 'name_asc', label: 'Nama (A-Z)' }, { value: 'name_desc', label: 'Nama (Z-A)' }, { value: 'stock_asc', label: 'Stok Terkecil' }, { value: 'stock_desc', label: 'Stok Terbesar' }, { value: 'asset_desc', label: 'Nilai Aset Tertinggi' }, { value: 'asset_asc', label: 'Nilai Aset Terendah' }] })}</div>
+                ${canEditData() ? `<button type="button" data-action="open-item-modal" class="px-3.5 py-2 rounded-xl t-accent text-xs font-bold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Tambah</button>` : ''}
               </div>
             </div>
-            <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">SKU</th><th class="p-2.5 border-b t-border">Nama</th><th class="p-2.5 border-b t-border">Kategori</th><th class="p-2.5 border-b t-border">Total Isi</th><th class="p-2.5 border-b t-border">Nilai Aset</th></tr></thead><tbody>
-              ${items.length === 0 ? `<tr><td colspan="5" class="p-5 text-center t-muted">Belum ada data.</td></tr>` : items.map(it => {
+            <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">SKU</th><th class="p-2.5 border-b t-border">Nama</th><th class="p-2.5 border-b t-border">Kategori</th><th class="p-2.5 border-b t-border">Total Isi</th><th class="p-2.5 border-b t-border">Nilai Aset</th><th class="p-2.5 border-b t-border text-right">Aksi</th></tr></thead><tbody>
+              ${items.length === 0 ? `<tr><td colspan="6" class="p-5 text-center t-muted">Belum ada data.</td></tr>` : items.map(it => {
                 const isiPer = Math.max(1, num(it.isiPerKemasan, 1));
                 const asset = (num(it.stockPieces) / isiPer) * num(it.sellPricePerPack);
-                return `<tr class="border-b t-border"><td class="p-2.5 font-mono">${esc(it.sku)}</td><td class="p-2.5 font-bold">${esc(it.name)}</td><td class="p-2.5">${esc(it.category)}</td><td class="p-2.5 font-bold">${num(it.stockPieces)} ${esc(it.satuanIsi)}</td><td class="p-2.5 font-extrabold">${rupiah(asset)}</td></tr>`;
+                return `<tr class="border-b t-border hover:bg-slate-500/5"><td class="p-2.5 font-mono">${esc(it.sku)}</td><td class="p-2.5 font-bold">${esc(it.name)}</td><td class="p-2.5">${esc(it.category)}</td><td class="p-2.5 font-bold">${num(it.stockPieces)} ${esc(it.satuanIsi)}</td><td class="p-2.5 font-extrabold">${rupiah(asset)}</td><td class="p-2.5 cell-nowrap text-right space-x-0.5"><button type="button" data-action="detail-item" data-id="${esc(it.id)}" class="p-1.5 rounded-lg text-sky-600 hover:bg-sky-500/10" title="Detail Barang"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button><button type="button" data-action="edit-item" data-id="${esc(it.id)}" class="p-1.5 rounded-lg hover:bg-slate-500/10" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button type="button" data-action="delete-item" data-id="${esc(it.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-500/10" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td></tr>`;
               }).join('')}
             </tbody></table></div>
           </div>`;
@@ -1265,6 +1368,10 @@
                 <div><label class="block text-[11px] font-bold mb-1">Font</label>${renderDropdown({ id: 'appFont', value: state.app.font, options: ['Inter', 'Poppins', 'Plus Jakarta Sans', 'Roboto'].map(f => ({ value: f, label: f })) })}</div>
                 <div><label class="block text-[11px] font-bold mb-1">Mode Tampilan</label>${renderDropdown({ id: 'viewMode', value: state.settings.viewMode, options: [{ value: 'auto', label: 'Otomatis' }, { value: 'mobile', label: 'Mobile' }, { value: 'desktop', label: 'Desktop' }] })}</div>
               </div>
+              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer pt-2">
+                <input type="checkbox" id="bottomNavToggle" ${!state.settings.bottomNavHidden ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" />
+                Tampilkan Navigasi Bawah (Mode Mobile)
+              </label>
             </div>
 
             <div class="t-surface border rounded-2xl p-4 space-y-3">
@@ -1302,43 +1409,43 @@
             <div class="t-surface border rounded-2xl p-4 space-y-3">
               <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-extrabold">Kelola Akun (Admin)</h2><button type="button" data-action="open-user-modal" class="px-3 py-1.5 rounded-xl t-accent text-xs font-bold">+ Tambah Akun</button></div>
               <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">Nama</th><th class="p-2.5 border-b t-border">Username</th><th class="p-2.5 border-b t-border">Role</th><th class="p-2.5 border-b t-border">Status Edit</th><th class="p-2.5 border-b t-border text-right">Aksi</th></tr></thead><tbody>
-                ${state.users.map(usr => `<tr class="border-b t-border"><td class="p-2.5 font-bold">${esc(usr.name)}</td><td class="p-2.5 font-mono">${esc(usr.username)}</td><td class="p-2.5 uppercase font-bold text-[10px]">${esc(usr.role)}</td><td class="p-2.5">${usr.role === 'admin' ? '<span class="text-emerald-600 font-bold">Penuh</span>' : (usr.editApproved ? '<span class="text-emerald-600 font-bold">DISETUJUI</span>' : (usr.editRequested ? '<span class="text-amber-600 font-bold">MINTA IZIN</span>' : '<span class="t-muted">Terkunci</span>'))}</td><td class="p-2.5 text-right space-x-1">${usr.role !== 'admin' ? `<button type="button" data-action="toggle-user-edit" data-id="${esc(usr.id)}" class="px-2.5 py-1 rounded-lg ${usr.editApproved ? 'bg-amber-500/15 text-amber-700' : 'bg-emerald-600 text-white'} text-[11px] font-bold">${usr.editApproved ? 'Cabut' : 'Setujui'}</button>` : ''}${usr.id !== u?.id ? `<button type="button" data-action="delete-user" data-id="${esc(usr.id)}" class="px-2 py-1 rounded-lg bg-rose-500/10 text-rose-600 text-[11px] font-bold">Hapus</button>` : ''}</td></tr>`).join('')}
+                ${state.users.map(usr => `<tr class="border-b t-border hover:bg-slate-500/5"><td class="p-2.5 font-bold">${esc(usr.name)}</td><td class="p-2.5 font-mono">${esc(usr.username)}</td><td class="p-2.5 uppercase font-bold text-[10px]">${esc(usr.role)}</td><td class="p-2.5">${usr.role === 'admin' ? '<span class="text-emerald-600 font-bold">Penuh</span>' : (usr.editApproved ? '<span class="text-emerald-600 font-bold">DISETUJUI</span>' : (usr.editRequested ? '<span class="text-amber-600 font-bold">MINTA IZIN</span>' : '<span class="t-muted">Terkunci</span>'))}</td><td class="p-2.5 cell-nowrap text-right space-x-1">${usr.role !== 'admin' ? `<button type="button" data-action="toggle-user-edit" data-id="${esc(usr.id)}" class="px-2.5 py-1 rounded-lg ${usr.editApproved ? 'bg-amber-500/15 text-amber-700' : 'bg-emerald-600 text-white'} text-[11px] font-bold">${usr.editApproved ? 'Cabut' : 'Setujui'}</button>` : ''}<button type="button" data-action="edit-user" data-id="${esc(usr.id)}" class="p-1.5 rounded-lg hover:bg-slate-500/10" title="Edit Akun"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>${usr.id !== u?.id ? `<button type="button" data-action="delete-user" data-id="${esc(usr.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-500/10" title="Hapus Akun"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}</td></tr>`).join('')}
               </tbody></table></div>
             </div>` : ''}
           </div>`;
       }
 
       /* ======================== MODAL ======================== */
-      function renderModal() {
-        const container = document.getElementById('modalContainer');
-        if (!container) return;
-        closeDropdownPortal();
-        if (!ui.modal) { container.innerHTML = ''; return; }
-
-        if (ui.modal.type === 'item') {
-          const d = ui.modal.data;
+        } else if (ui.modal.type === 'itemDetail') {
+          const it = ui.modal.data;
+          const isiPer = Math.max(1, num(it.isiPerKemasan, 1));
+          const totalPcs = Math.max(0, Math.round(num(it.stockPieces)));
+          const priceUnit = num(it.sellPricePerUnit || (num(it.sellPricePerPack) / isiPer), 0);
+          const assetVal = (totalPcs / isiPer) * num(it.sellPricePerPack);
           container.innerHTML = `
             <div class="fixed inset-0 z-[9000] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" data-action="close-modal-backdrop">
-              <div class="w-full max-w-lg t-surface border rounded-2xl shadow-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
-                <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">${d.id ? 'Edit Barang' : 'Tambah Barang Baru'}</h3><button type="button" data-action="close-modal" class="w-8 h-8 rounded-lg t-subtle border font-bold">&times;</button></div>
-                <form id="itemModalForm" class="space-y-3">
-                  <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-[11px] font-bold mb-1">SKU</label><input type="text" name="sku" value="${esc(d.sku || '')}" class="t-input w-full px-3 py-2 rounded-xl text-xs font-mono" /></div>
-                    <div><label class="block text-[11px] font-bold mb-1">Kategori</label>${renderDropdown({ id: 'modalItemCategory', value: d.category || 'Umum', options: getAllCategories().map(c => ({ value: c, label: c })) })}</div>
+              <div class="w-full max-w-md t-surface border rounded-2xl shadow-2xl p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h3 class="text-sm font-extrabold">Detail Informasi Barang</h3>
+                    <p class="text-[11px] font-mono t-muted">${esc(it.sku || '-')}</p>
                   </div>
-                  <div><label class="block text-[11px] font-bold mb-1">Nama Barang</label><input type="text" name="name" required value="${esc(d.name || '')}" class="t-input w-full px-3 py-2 rounded-xl text-xs font-semibold" /></div>
-                  <div class="grid grid-cols-3 gap-2">
-                    <div><label class="block text-[11px] font-bold mb-1">Kemasan</label>${renderDropdown({ id: 'modalItemSatKemasan', value: d.satuanKemasan || 'Dus', options: getAllPackUnits().map(x => ({ value: x, label: x })) })}</div>
-                    <div><label class="block text-[11px] font-bold mb-1">Isi/Kemasan</label><input type="number" name="isiPerKemasan" min="1" required value="${num(d.isiPerKemasan, 1)}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
-                    <div><label class="block text-[11px] font-bold mb-1">Satuan Isi</label>${renderDropdown({ id: 'modalItemSatIsi', value: d.satuanIsi || 'Pcs', options: getAllIsiUnits().map(x => ({ value: x, label: x })) })}</div>
-                  </div>
-                  <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-[11px] font-bold mb-1">Stok Kemasan</label><input type="number" name="stockPacks" min="0" value="${Math.floor(Math.max(0, num(d.stockPieces)) / Math.max(1, num(d.isiPerKemasan, 1)))}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
-                    <div><label class="block text-[11px] font-bold mb-1">Sisa Isi</label><input type="number" name="stockUnits" min="0" value="${Math.max(0, num(d.stockPieces)) % Math.max(1, num(d.isiPerKemasan, 1))}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
-                  </div>
-                  <div><label class="block text-[11px] font-bold mb-1">Harga Jual / Kemasan</label><input type="number" name="sellPricePerPack" min="0" value="${num(d.sellPricePerPack, 0)}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
-                  <div class="flex justify-end gap-2 pt-2"><button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl t-subtle border text-xs font-bold">Batal</button><button type="submit" class="px-4 py-2 rounded-xl t-accent text-xs font-extrabold">Simpan Barang</button></div>
-                </form>
+                  <button type="button" data-action="close-modal" class="w-8 h-8 rounded-lg t-subtle border font-bold">&times;</button>
+                </div>
+                <div class="p-3.5 rounded-xl t-subtle border space-y-2 text-xs">
+                  <div class="flex justify-between gap-2"><span class="t-muted">Nama Barang</span><span class="font-extrabold text-right">${esc(it.name)}</span></div>
+                  <div class="flex justify-between gap-2"><span class="t-muted">Kategori</span><span class="px-2 py-0.5 rounded-lg t-accent-soft font-bold text-[10px]">${esc(it.category || 'Umum')}</span></div>
+                  <div class="flex justify-between gap-2"><span class="t-muted">Isi per Kemasan</span><span class="font-bold">${isiPer} ${esc(it.satuanIsi || 'Pcs')} / ${esc(it.satuanKemasan || 'Dus')}</span></div>
+                  <div class="border-t t-border pt-2 flex justify-between gap-2"><span class="t-muted">Stok Kemasan</span><span class="font-extrabold text-emerald-600">${esc(formatStock(totalPcs, it))}</span></div>
+                  <div class="flex justify-between gap-2"><span class="t-muted">Total Stok (Isi)</span><span class="font-bold">${totalPcs.toLocaleString('id-ID')} ${esc(it.satuanIsi || 'Pcs')}</span></div>
+                  <div class="border-t t-border pt-2 flex justify-between gap-2"><span class="t-muted">Harga / Kemasan</span><span class="font-bold">${rupiah(it.sellPricePerPack)}</span></div>
+                  <div class="flex justify-between gap-2"><span class="t-muted">Harga / Isi (Ecer)</span><span class="font-bold text-emerald-600">${rupiah(priceUnit)}</span></div>
+                  <div class="flex justify-between gap-2"><span class="t-muted">Estimasi Nilai Aset</span><span class="font-black">${rupiah(assetVal)}</span></div>
+                </div>
+                <div class="flex justify-end gap-2">
+                  <button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl t-subtle border text-xs font-bold">Tutup</button>
+                  ${canEditData() ? `<button type="button" data-action="edit-item" data-id="${esc(it.id)}" class="px-4 py-2 rounded-xl t-accent text-xs font-extrabold">Edit Barang</button>` : ''}
+                </div>
               </div>
             </div>`;
         } else if (ui.modal.type === 'receipt') {
@@ -1398,7 +1505,7 @@
           container.innerHTML = `
             <div class="fixed inset-0 z-[9000] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" data-action="close-modal-backdrop">
               <div class="w-full max-w-md t-surface border rounded-2xl shadow-2xl p-5 space-y-3">
-                <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">Tambah Promo Baru</h3><button type="button" data-action="close-modal" class="w-8 h-8 rounded-lg t-subtle border font-bold">&times;</button></div>
+                <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">${d.id ? 'Edit Promo' : 'Tambah Promo Baru'}</h3><button type="button" data-action="close-modal" class="w-8 h-8 rounded-lg t-subtle border font-bold">&times;</button></div>
                 <form id="promoModalForm" class="space-y-3">
                   <div><label class="block text-[11px] font-bold mb-1">Nama Promo</label><input type="text" name="name" required value="${esc(d.name || '')}" placeholder="Contoh: Promo Akhir Tahun" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
                   <div><label class="block text-[11px] font-bold mb-1">Tipe Promo</label>${renderDropdown({ id: 'modalPromoType', value: d.type, options: [{ value: 'PERCENT', label: 'Diskon Persen (%)' }, { value: 'AMOUNT', label: 'Potongan Nominal (Rp)' }] })}</div>
@@ -1412,16 +1519,53 @@
               </div>
             </div>`;
         } else if (ui.modal.type === 'user') {
+          const d = ui.modal.data || {};
           container.innerHTML = `
             <div class="fixed inset-0 z-[9000] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" data-action="close-modal-backdrop">
               <div class="w-full max-w-md t-surface border rounded-2xl shadow-2xl p-5 space-y-3">
-                <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">Tambah Akun Pengguna</h3><button type="button" data-action="close-modal" class="w-8 h-8 rounded-lg t-subtle border font-bold">&times;</button></div>
+                <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">${d.id ? 'Edit Akun Pengguna' : 'Tambah Akun Pengguna'}</h3><button type="button" data-action="close-modal" class="w-8 h-8 rounded-lg t-subtle border font-bold">&times;</button></div>
                 <form id="userModalForm" class="space-y-3">
-                  <div><label class="block text-[11px] font-bold mb-1">Nama Lengkap</label><input type="text" name="name" required class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
-                  <div><label class="block text-[11px] font-bold mb-1">Username</label><input type="text" name="username" required class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
-                  <div><label class="block text-[11px] font-bold mb-1">Password</label><input type="password" name="password" required minlength="4" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
-                  <div><label class="block text-[11px] font-bold mb-1">Role</label><select name="role" class="t-input w-full px-3 py-2 rounded-xl text-xs font-bold"><option value="staff">User / Staff</option><option value="admin">Admin</option></select></div>
+                  <div><label class="block text-[11px] font-bold mb-1">Nama Lengkap</label><input type="text" name="name" required value="${esc(d.name || '')}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
+                  <div><label class="block text-[11px] font-bold mb-1">Username</label><input type="text" name="username" required value="${esc(d.username || '')}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
+                  <div><label class="block text-[11px] font-bold mb-1">${d.id ? 'Password Baru (Kosongkan jika tidak diubah)' : 'Password'}</label><input type="password" name="password" ${d.id ? '' : 'required minlength="4"'} class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
+                  <div><label class="block text-[11px] font-bold mb-1">Role</label><select name="role" class="t-input w-full px-3 py-2 rounded-xl text-xs font-bold"><option value="staff" ${d.role !== 'admin' ? 'selected' : ''}>User / Staff</option><option value="admin" ${d.role === 'admin' ? 'selected' : ''}>Admin</option></select></div>
                   <div class="flex justify-end gap-2 pt-2"><button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl t-subtle border text-xs font-bold">Batal</button><button type="submit" class="px-4 py-2 rounded-xl t-accent text-xs font-extrabold">Simpan Akun</button></div>
+                </form>
+              </div>
+            </div>`;
+        } else if (ui.modal.type === 'tx') {
+          const d = ui.modal.data;
+          const it = state.items.find(x => x.id === d.itemId);
+          const isiPer = Math.max(1, num(it?.isiPerKemasan, 1));
+          const packs = Math.floor(num(d.qtyPieces, 0) / isiPer);
+          const units = num(d.qtyPieces, 0) % isiPer;
+          container.innerHTML = `
+            <div class="fixed inset-0 z-[9000] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" data-action="close-modal-backdrop">
+              <div class="w-full max-w-md t-surface border rounded-2xl shadow-2xl p-5 space-y-3">
+                <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">Edit Transaksi ${d.type === 'in' ? 'Barang Masuk' : 'Barang Keluar'}</h3><button type="button" data-action="close-modal" class="w-8 h-8 rounded-lg t-subtle border font-bold">&times;</button></div>
+                <form id="txModalForm" class="space-y-3">
+                  <div class="p-2.5 rounded-xl t-subtle border text-xs font-bold">${esc(d.itemName)}</div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-[11px] font-bold mb-1">Jumlah (${esc(it?.satuanKemasan || 'Kemasan')})</label><input type="number" name="qtyPack" min="0" value="${packs}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
+                    <div><label class="block text-[11px] font-bold mb-1">Sisa (${esc(it?.satuanIsi || 'Pcs')})</label><input type="number" name="qtyUnit" min="0" value="${units}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
+                  </div>
+                  <div><label class="block text-[11px] font-bold mb-1">Keterangan</label><input type="text" name="note" value="${esc(d.note || '')}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
+                  <div class="flex justify-end gap-2 pt-2"><button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl t-subtle border text-xs font-bold">Batal</button><button type="submit" class="px-4 py-2 rounded-xl t-accent text-xs font-extrabold">Simpan Perubahan</button></div>
+                </form>
+              </div>
+            </div>`;
+        } else if (ui.modal.type === 'ret') {
+          const d = ui.modal.data;
+          container.innerHTML = `
+            <div class="fixed inset-0 z-[9000] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" data-action="close-modal-backdrop">
+              <div class="w-full max-w-md t-surface border rounded-2xl shadow-2xl p-5 space-y-3">
+                <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">Edit Reject / Return</h3><button type="button" data-action="close-modal" class="w-8 h-8 rounded-lg t-subtle border font-bold">&times;</button></div>
+                <form id="retModalForm" class="space-y-3">
+                  <div class="p-2.5 rounded-xl t-subtle border text-xs font-bold">${esc(d.itemName)}</div>
+                  <div><label class="block text-[11px] font-bold mb-1">Jenis</label><select name="type" class="t-input w-full px-3 py-2 rounded-xl text-xs font-bold"><option value="REJECT" ${d.type === 'REJECT' ? 'selected' : ''}>Reject (Rusak)</option><option value="RETURN" ${d.type === 'RETURN' ? 'selected' : ''}>Return Supplier</option></select></div>
+                  <div><label class="block text-[11px] font-bold mb-1">Jumlah (Pcs/Isi)</label><input type="number" name="qtyUnit" min="1" value="${num(d.qtyPieces, 1)}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
+                  <div><label class="block text-[11px] font-bold mb-1">Alasan</label><input type="text" name="note" value="${esc(d.note || '')}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
+                  <div class="flex justify-end gap-2 pt-2"><button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl t-subtle border text-xs font-bold">Batal</button><button type="submit" class="px-4 py-2 rounded-xl t-accent text-xs font-extrabold">Simpan Perubahan</button></div>
                 </form>
               </div>
             </div>`;
@@ -1458,34 +1602,97 @@
         };
         const mainContent = (views[ui.route] || renderDashboardView)();
 
+        const bottomNavItems = [
+          { id: 'dashboard', label: 'Beranda', icon: 'layout-dashboard' },
+          { id: 'in', label: 'Masuk', icon: 'package-plus' },
+          { id: 'pos', label: 'POS', icon: 'shopping-cart', isFab: true },
+          { id: 'out', label: 'Keluar', icon: 'package-minus' },
+          { id: 'menu', label: 'Menu', icon: 'grid', isMenu: true }
+        ];
+
+        const lowStockCount = state.automations.lowStockAlert ? state.items.filter(it => Math.floor(num(it.stockPieces) / Math.max(1, num(it.isiPerKemasan, 1))) <= num(it.minPackThreshold, 1)).length : 0;
+        const posCartCount = ui.posCart.length;
+
+        const showBottomNav = !state.settings.bottomNavHidden;
+
+        const bottomNavHtml = showBottomNav ? `
+          <nav class="fixed bottom-0 inset-x-0 z-40 md:hidden px-3 pt-1 bottom-nav-wrap pointer-events-none no-print" aria-label="Navigasi Bawah">
+            <div class="bottom-nav-bar max-w-md mx-auto rounded-2xl px-1.5 py-1.5 grid grid-cols-5 items-center pointer-events-auto">
+              ${bottomNavItems.map(item => {
+                if (item.isFab) {
+                  const active = ui.route === item.id;
+                  return `
+                    <button type="button" data-action="nav" data-route="${item.id}" class="bottom-nav-btn -mt-7 flex flex-col items-center justify-center gap-1 ${active ? 'is-active' : ''}">
+                      <div class="relative w-12 h-12 rounded-2xl flex items-center justify-center text-white bottom-nav-fab">
+                        <i data-lucide="${item.icon}" class="w-5 h-5"></i>
+                        ${posCartCount > 0 ? `<span class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow">${posCartCount}</span>` : ''}
+                      </div>
+                      <span class="text-[10px] font-extrabold ${active ? 'text-[var(--accent)]' : 't-muted'}">${item.label}</span>
+                    </button>`;
+                }
+                if (item.isMenu) {
+                  return `
+                    <button type="button" data-action="open-mobile-drawer" class="bottom-nav-btn py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 ${ui.mobileDrawerOpen ? 't-accent-soft is-active font-extrabold' : 't-muted'}">
+                      <i data-lucide="${item.icon}" class="bottom-nav-icon w-5 h-5 transition-transform"></i>
+                      <span class="text-[10px] font-bold">${item.label}</span>
+                    </button>`;
+                }
+                const active = ui.route === item.id;
+                return `
+                  <button type="button" data-action="nav" data-route="${item.id}" class="bottom-nav-btn py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 ${active ? 't-accent-soft is-active font-extrabold' : 't-muted'}">
+                    ${active ? `<span class="bottom-nav-pill -mt-1 mb-0.5"></span>` : ''}
+                    <div class="relative">
+                      <i data-lucide="${item.icon}" class="bottom-nav-icon w-5 h-5 transition-transform"></i>
+                      ${item.id === 'dashboard' && lowStockCount > 0 ? `<span class="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-amber-500"></span>` : ''}
+                    </div>
+                    <span class="text-[10px] font-bold">${item.label}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+          </nav>` : '';
+
         root.innerHTML = `
           <div class="min-h-screen flex">
             <aside class="hidden md:flex flex-col border-r t-surface w-64 shrink-0 no-print">
               <div class="h-16 px-4 border-b t-border flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl t-accent flex items-center justify-center shrink-0"><i data-lucide="${esc(state.app.icon || 'boxes')}" class="w-5 h-5"></i></div>
+                <div class="w-9 h-9 rounded-xl t-accent flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="${esc(state.app.icon || 'boxes')}" class="w-5 h-5"></i></div>
                 <div class="font-extrabold text-xs truncate">${esc(state.app.name)}</div>
               </div>
               <nav class="p-3 space-y-1 flex-1 overflow-y-auto">
-                ${allowedNav.map(item => `
-                  <button type="button" data-action="nav" data-route="${item.id}" class="w-full px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left ${ui.route === item.id ? 't-accent shadow-sm' : 'hover:bg-slate-500/10 t-muted'}">
-                    <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i><span class="truncate">${item.label}</span>
-                  </button>`).join('')}
+                ${allowedNav.map(item => {
+                  const active = ui.route === item.id;
+                  const badge = item.id === 'dashboard' && lowStockCount > 0
+                    ? `<span class="ml-auto px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 text-[10px] font-black">${lowStockCount}</span>`
+                    : (item.id === 'pos' && posCartCount > 0
+                      ? `<span class="ml-auto px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">${posCartCount}</span>`
+                      : '');
+                  return `
+                    <button type="button" data-action="nav" data-route="${item.id}" class="sidebar-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-left ${active ? 'is-active t-accent' : 'hover:bg-slate-500/10 t-muted'}">
+                      <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${active ? 'bg-white/20 text-white' : 't-subtle border'}"><i data-lucide="${item.icon}" class="w-4 h-4"></i></span>
+                      <span class="truncate">${item.label}</span>
+                      ${badge}
+                    </button>`;
+                }).join('')}
               </nav>
             </aside>
             <div class="flex-1 min-w-0 flex flex-col">
-              <header class="h-14 md:h-16 px-4 t-surface border-b flex items-center justify-between gap-2 sticky top-0 z-30 no-print">
+              <header class="h-14 md:h-16 px-4 t-surface border-b flex items-center justify-between gap-2 sticky top-0 z-30 no-print" style="border-bottom-color: var(--border-color); background: linear-gradient(90deg, var(--accent-soft) 0%, var(--bg-surface) 45%);">
                 <div class="flex items-center gap-2 min-w-0">
-                  <button type="button" data-action="open-mobile-drawer" class="md:hidden px-2.5 py-2 rounded-xl t-subtle border"><i data-lucide="menu" class="w-4 h-4"></i></button>
-                  <h1 class="text-sm font-extrabold truncate">${esc(NAV_ITEMS.find(n => n.id === ui.route)?.label || 'Dashboard')}</h1>
+                  <button type="button" data-action="open-mobile-drawer" class="md:hidden px-2.5 py-2 rounded-xl t-accent-soft border border-transparent shadow-sm"><i data-lucide="menu" class="w-4 h-4"></i></button>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="hidden sm:inline-block w-2 h-2 rounded-full" style="background-color: var(--accent);"></span>
+                    <h1 class="text-sm font-extrabold truncate">${esc(NAV_ITEMS.find(n => n.id === ui.route)?.label || 'Dashboard')}</h1>
+                  </div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   ${hasPendingSync ? `<button type="button" data-action="push-firebase" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 text-[11px] font-bold flex items-center gap-1"><i data-lucide="cloud-off" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Sinkronkan</span></button>` : ''}
                   <button type="button" data-action="logout" class="px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-bold flex items-center gap-1"><i data-lucide="log-out" class="w-3.5 h-3.5"></i> <span>Logout</span></button>
                 </div>
               </header>
-              <main class="p-3 sm:p-4 md:p-5 flex-1 pb-24 md:pb-8">${mainContent}</main>
+              <main class="p-3 sm:p-4 md:p-5 flex-1 ${showBottomNav ? 'pb-28' : 'pb-8'} md:pb-8">${mainContent}</main>
             </div>
           </div>
+          ${bottomNavHtml}
           ${ui.mobileDrawerOpen ? `
             <div class="fixed inset-0 z-[8000] md:hidden no-print">
               <div class="fixed inset-0 bg-slate-900/50" data-action="close-mobile-drawer"></div>
@@ -1528,25 +1735,91 @@
           if (usr && usr.role !== 'admin') { usr.editApproved = !usr.editApproved; usr.editRequested = false; saveState(); renderApp(); }
         } else if (action === 'open-item-modal') {
           if (!canEditData()) { showToast('Butuh persetujuan Admin.', 'warning'); return; }
-          const defCat = getAllCategories()[0] || 'Umum';
-          ui.modal = { type: 'item', data: { category: defCat, sku: state.automations.autoSku ? generateAutoSku('BRG', defCat) : '', name: '', satuanKemasan: 'Dus', isiPerKemasan: 12, satuanIsi: 'Pcs', stockPieces: 0, sellPricePerPack: 0 } };
-          renderModal();
+        } else if (action === 'detail-item') {
+          const it = state.items.find(x => x.id === actEl.getAttribute('data-id'));
+          if (it) { ui.modal = { type: 'itemDetail', data: it }; renderModal(); }
         } else if (action === 'edit-item') {
           if (!canEditData()) return;
           const it = state.items.find(x => x.id === actEl.getAttribute('data-id'));
           if (it) { ui.modal = { type: 'item', data: { ...it } }; renderModal(); }
         } else if (action === 'delete-item') {
           if (!canEditData()) return;
+          if (!confirm('Yakin ingin menghapus barang ini dari inventaris?')) return;
           state.items = state.items.filter(x => x.id !== actEl.getAttribute('data-id'));
           saveState(); showToast('Barang dihapus.', 'info'); renderApp();
+        } else if (action === 'edit-tx') {
+          const tx = state.transactions.find(x => x.id === actEl.getAttribute('data-id'));
+          if (tx) { ui.modal = { type: 'tx', data: { ...tx } }; renderModal(); }
+        } else if (action === 'delete-tx') {
+          if (!confirm('Hapus transaksi ini dan sesuaikan stok barang kembali?')) return;
+          const tx = state.transactions.find(x => x.id === actEl.getAttribute('data-id'));
+          if (tx) {
+            const it = state.items.find(x => x.id === tx.itemId);
+            if (it) it.stockPieces = Math.max(0, num(it.stockPieces) + (tx.type === 'in' ? -num(tx.qtyPieces) : num(tx.qtyPieces)));
+            state.transactions = state.transactions.filter(x => x.id !== tx.id);
+            saveState(); showToast('Transaksi dihapus & stok disesuaikan.', 'info'); renderApp();
+          }
+        } else if (action === 'edit-return') {
+          const r = state.returns.find(x => x.id === actEl.getAttribute('data-id'));
+          if (r) { ui.modal = { type: 'ret', data: { ...r } }; renderModal(); }
+        } else if (action === 'delete-return') {
+          if (!confirm('Hapus data reject/return ini dan kembalikan stok ke barang?')) return;
+          const r = state.returns.find(x => x.id === actEl.getAttribute('data-id'));
+          if (r) {
+            const it = state.items.find(x => x.id === r.itemId);
+            if (it) it.stockPieces = Math.max(0, num(it.stockPieces) + num(r.qtyPieces));
+            state.returns = state.returns.filter(x => x.id !== r.id);
+            saveState(); showToast('Reject/Return dihapus & stok dikembalikan.', 'info'); renderApp();
+          }
+        } else if (action === 'delete-sale') {
+          const sale = state.sales.find(s => s.id === actEl.getAttribute('data-id'));
+          if (!sale) return;
+          if (!confirm(`Hapus transaksi ${sale.invoice}?`)) return;
+          const restore = confirm('Kembalikan stok barang dari transaksi ini ke inventaris?');
+          if (restore) {
+            (sale.items || []).forEach(c => {
+              const it = state.items.find(x => x.id === c.itemId);
+              if (it) it.stockPieces = num(it.stockPieces) + num(c.pieces);
+            });
+          }
+          state.sales = state.sales.filter(s => s.id !== sale.id);
+          saveState(); showToast(restore ? 'Transaksi POS dihapus & stok dikembalikan.' : 'Transaksi POS dihapus.', 'info'); renderApp();
         } else if (action === 'open-promo-modal') {
           ui.modal = { type: 'promo', data: { type: 'PERCENT', name: '', value: 10, startDate: todayISO(), endDate: '' } }; renderModal();
+        } else if (action === 'edit-promo') {
+          const p = state.promos.find(x => x.id === actEl.getAttribute('data-id'));
+          if (p) { ui.modal = { type: 'promo', data: { ...p } }; renderModal(); }
+        } else if (action === 'toggle-promo-active') {
+          const p = state.promos.find(x => x.id === actEl.getAttribute('data-id'));
+          if (p) { p.active = p.active === false ? true : false; saveState(); renderApp(); }
         } else if (action === 'delete-promo') {
+          if (!confirm('Hapus promo ini?')) return;
           state.promos = state.promos.filter(p => p.id !== actEl.getAttribute('data-id'));
           saveState(); renderApp();
+        } else if (action === 'edit-category') {
+          const oldName = actEl.getAttribute('data-val');
+          if (!oldName || oldName === 'Umum') return;
+          const newName = (prompt(`Ubah nama kategori "${oldName}" menjadi:`, oldName) || '').trim();
+          if (!newName || newName === oldName) return;
+          if (getAllCategories().some(c => c.toLowerCase() === newName.toLowerCase())) {
+            showToast('Nama kategori tersebut sudah ada!', 'warning'); return;
+          }
+          const idx = state.categories.indexOf(oldName);
+          if (idx >= 0) state.categories[idx] = newName;
+          else state.categories.push(newName);
+          state.items.forEach(it => { if ((it.category || 'Umum') === oldName) it.category = newName; });
+          saveState(); showToast(`Kategori diubah ke "${newName}".`, 'success'); renderApp();
         } else if (action === 'delete-category') {
-          state.categories = state.categories.filter(c => c !== actEl.getAttribute('data-val'));
-          saveState(); renderApp();
+          const catName = actEl.getAttribute('data-val');
+          if (!catName || catName === 'Umum') return;
+          const usedCount = state.items.filter(it => (it.category || 'Umum') === catName).length;
+          const msg = usedCount > 0
+            ? `Kategori "${catName}" masih dipakai oleh ${usedCount} barang. Hapus & pindahkan barang tersebut ke "Umum"?`
+            : `Hapus kategori "${catName}"?`;
+          if (!confirm(msg)) return;
+          state.categories = state.categories.filter(c => c !== catName);
+          if (usedCount > 0) state.items.forEach(it => { if (it.category === catName) it.category = 'Umum'; });
+          saveState(); showToast(`Kategori "${catName}" dihapus.`, 'info'); renderApp();
         } else if (action === 'delete-pack-unit') {
           state.packUnits = state.packUnits.filter(u => u !== actEl.getAttribute('data-val'));
           saveState(); renderApp();
@@ -1554,9 +1827,15 @@
           state.isiUnits = state.isiUnits.filter(u => u !== actEl.getAttribute('data-val'));
           saveState(); renderApp();
         } else if (action === 'open-user-modal') {
-          if (!isAdmin()) return; ui.modal = { type: 'user' }; renderModal();
+          if (!isAdmin()) return; ui.modal = { type: 'user', data: {} }; renderModal();
+        } else if (action === 'edit-user') {
+          if (!isAdmin()) return;
+          const usr = state.users.find(x => x.id === actEl.getAttribute('data-id'));
+          if (usr) { ui.modal = { type: 'user', data: { ...usr } }; renderModal(); }
         } else if (action === 'delete-user') {
-          if (!isAdmin()) return; state.users = state.users.filter(x => x.id !== actEl.getAttribute('data-id')); saveState(); renderApp();
+          if (!isAdmin()) return;
+          if (!confirm('Hapus akun pengguna ini?')) return;
+          state.users = state.users.filter(x => x.id !== actEl.getAttribute('data-id')); saveState(); renderApp();
         } else if (action === 'save-checker-item') {
           const id = actEl.getAttribute('data-id'), it = state.items.find(x => x.id === id); if (!it) return;
           const p = num(document.querySelector(`[data-checker-pack="${id}"]`)?.value, 0);
@@ -1703,12 +1982,61 @@
           ui.posCart.push({ itemId: it.id, name: it.name, qty, unitLabel: isPack ? it.satuanKemasan : it.satuanIsi, pieces, price, subtotal: Math.round(price * qty) });
           renderApp();
         } else if (id === 'promoModalForm') {
-          e.preventDefault(); const fd = new FormData(e.target);
-          state.promos.push({ id: uid('prm'), name: String(fd.get('name')).trim(), type: ui.modal.data.type, value: num(fd.get('value'), 0), startDate: fd.get('startDate'), endDate: fd.get('endDate'), active: true });
-          ui.modal = null; saveState(); showToast('Promo ditambahkan!', 'success'); renderApp();
+          e.preventDefault(); const fd = new FormData(e.target), d = ui.modal.data || {};
+          if (d.id) {
+            const p = state.promos.find(x => x.id === d.id);
+            if (p) {
+              p.name = String(fd.get('name')).trim();
+              p.type = d.type;
+              p.value = num(fd.get('value'), 0);
+              p.startDate = fd.get('startDate');
+              p.endDate = fd.get('endDate');
+            }
+          } else {
+            state.promos.push({ id: uid('prm'), name: String(fd.get('name')).trim(), type: d.type, value: num(fd.get('value'), 0), startDate: fd.get('startDate'), endDate: fd.get('endDate'), active: true });
+          }
+          ui.modal = null; saveState(); showToast(d.id ? 'Promo diperbarui!' : 'Promo ditambahkan!', 'success'); renderApp();
+        } else if (id === 'txModalForm') {
+          e.preventDefault(); const d = ui.modal.data;
+          const tx = state.transactions.find(x => x.id === d.id);
+          if (!tx) return;
+          const it = state.items.find(x => x.id === tx.itemId);
+          const fd = new FormData(e.target);
+          const newPcs = Math.max(0, num(fd.get('qtyPack'))) * Math.max(1, num(it?.isiPerKemasan, 1)) + Math.max(0, num(fd.get('qtyUnit')));
+          if (newPcs <= 0) { showToast('Jumlah harus > 0.', 'warning'); return; }
+          if (it) {
+            const reverted = Math.max(0, num(it.stockPieces) + (tx.type === 'in' ? -num(tx.qtyPieces) : num(tx.qtyPieces)));
+            if (tx.type === 'out' && newPcs > reverted) { showToast('Stok tidak cukup untuk perubahan ini!', 'error'); return; }
+            it.stockPieces = tx.type === 'in' ? reverted + newPcs : reverted - newPcs;
+            tx.qtyLabel = formatQtyLabel(newPcs, it);
+          }
+          tx.qtyPieces = newPcs;
+          tx.note = String(fd.get('note') || '').trim();
+          ui.modal = null; saveState(); showToast('Transaksi diperbarui & stok disesuaikan!', 'success'); renderApp();
+        } else if (id === 'retModalForm') {
+          e.preventDefault(); const d = ui.modal.data;
+          const r = state.returns.find(x => x.id === d.id);
+          if (!r) return;
+          const it = state.items.find(x => x.id === r.itemId);
+          const fd = new FormData(e.target);
+          const newPcs = Math.max(1, num(fd.get('qtyUnit'), 1));
+          if (it) {
+            const reverted = Math.max(0, num(it.stockPieces) + num(r.qtyPieces));
+            if (newPcs > reverted) { showToast('Stok tidak cukup untuk perubahan ini!', 'error'); return; }
+            it.stockPieces = reverted - newPcs;
+            r.qtyLabel = formatQtyLabel(newPcs, it);
+          }
+          r.type = String(fd.get('type') || 'REJECT');
+          r.qtyPieces = newPcs;
+          r.note = String(fd.get('note') || '').trim();
+          ui.modal = null; saveState(); showToast('Reject/Return diperbarui & stok disesuaikan!', 'success'); renderApp();
         } else if (id === 'addCategoryForm') {
           e.preventDefault(); const name = String(new FormData(e.target).get('name') || '').trim();
-          if (name && !state.categories.includes(name)) { state.categories.push(name); saveState(); renderApp(); }
+          if (!name) return;
+          if (getAllCategories().some(c => c.toLowerCase() === name.toLowerCase())) {
+            showToast(`Kategori "${name}" sudah ada!`, 'warning'); return;
+          }
+          state.categories.push(name); saveState(); showToast(`Kategori "${name}" ditambahkan.`, 'success'); renderApp();
         } else if (id === 'addPackUnitForm') {
           e.preventDefault(); const name = String(new FormData(e.target).get('name') || '').trim();
           if (name && !state.packUnits.includes(name)) { state.packUnits.push(name); saveState(); renderApp(); }
@@ -1724,14 +2052,27 @@
           saveState(); showToast('Info toko & nota disimpan!', 'success');
         } else if (id === 'userModalForm') {
           e.preventDefault(); if (!isAdmin()) return;
-          const fd = new FormData(e.target), role = fd.get('role') === 'admin' ? 'admin' : 'staff';
-          state.users.push({ id: uid('usr'), name: String(fd.get('name')).trim(), username: String(fd.get('username')).trim(), passHash: hashSimple(String(fd.get('password'))), role, editApproved: role === 'admin', editRequested: false });
-          ui.modal = null; saveState(); showToast('Akun ditambahkan!', 'success'); renderApp();
+          const fd = new FormData(e.target), d = ui.modal.data || {}, role = fd.get('role') === 'admin' ? 'admin' : 'staff';
+          const newPass = String(fd.get('password') || '');
+          if (d.id) {
+            const usr = state.users.find(x => x.id === d.id);
+            if (usr) {
+              usr.name = String(fd.get('name')).trim();
+              usr.username = String(fd.get('username')).trim();
+              usr.role = role;
+              if (newPass) usr.passHash = hashSimple(newPass);
+              if (role === 'admin') usr.editApproved = true;
+            }
+          } else {
+            state.users.push({ id: uid('usr'), name: String(fd.get('name')).trim(), username: String(fd.get('username')).trim(), passHash: hashSimple(newPass), role, editApproved: role === 'admin', editRequested: false });
+          }
+          ui.modal = null; saveState(); showToast(d.id ? 'Akun diperbarui!' : 'Akun ditambahkan!', 'success'); renderApp();
         }
       });
 
       document.addEventListener('change', (e) => {
         if (e.target.id === 'cloudSaveToggle') { state.settings.cloudSaveMode = !!e.target.checked; saveState(true); renderApp(); }
+        else if (e.target.id === 'bottomNavToggle') { state.settings.bottomNavHidden = !e.target.checked; saveState(true); renderApp(); }
         else if (e.target.id === 'checkerDateInput') ui.checkerDate = e.target.value;
         else if (e.target.id === 'calDateInput') { ui.selectedCalDate = e.target.value; renderApp(); }
         else if (e.target.hasAttribute('data-auto-key')) { state.automations[e.target.getAttribute('data-auto-key')] = !!e.target.checked; saveState(); }
@@ -1750,6 +2091,7 @@
         if (e.target.id === 'dashSearchInput') { ui.dashSearch = e.target.value; renderApp(); const i = document.getElementById('dashSearchInput'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
         else if (e.target.id === 'masterSearchInput') { ui.masterSearch = e.target.value; renderApp(); const i = document.getElementById('masterSearchInput'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
         else if (e.target.id === 'dbSearchInput') { ui.dbSearch = e.target.value; renderApp(); const i = document.getElementById('dbSearchInput'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+        else if (e.target.id === 'catSearchInput') { ui.catSearch = e.target.value; renderApp(); const i = document.getElementById('catSearchInput'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
         else if (e.target.id === 'posDiscountInput') { ui.posDiscount = num(e.target.value, 0); updatePosTotalsUI(); }
         else if (e.target.id === 'posCashInput') { ui.posCash = num(e.target.value, 0); updatePosTotalsUI(); }
         else if (e.target.id === 'posNoteInput') { ui.posNote = e.target.value; }
@@ -1760,6 +2102,15 @@
       checkUrlEmbeddedSync();
       renderApp();
     })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then((reg) => console.log('Service Worker terdaftar:', reg.scope))
+          .catch((err) => console.log('Service Worker gagal:', err));
+      });
+    }
   </script>
   <script>
     if ('serviceWorker' in navigator) {
