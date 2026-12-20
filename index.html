@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Inventory Management V.01 - Lengkap & POS Nota PDF</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#059669" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -93,7 +96,6 @@
     html[data-view="desktop"] #appRoot { min-width: 1024px; }
     html[data-cloud-save="true"] .shadow-xl, html[data-cloud-save="true"] .shadow-2xl, html[data-cloud-save="true"] .shadow-lg { box-shadow: none !important; }
 
-    /* Nota Preview */
     .receipt-box {
       background: #ffffff;
       color: #0f172a;
@@ -141,9 +143,6 @@
     (function () {
       'use strict';
 
-      /* =========================================================================
-         1. URL FIREBASE PERMANEN (ISI DENGAN URL REALTIME DATABASE MILIKMU)
-         ========================================================================= */
       const PERMANENT_FIREBASE_URL = 'https://GANTI-DENGAN-URL-FIREBASE-KAMU.firebasedatabase.app';
 
       const STORAGE_KEY = 'inventory_mgmt_v01_state_v1';
@@ -225,7 +224,9 @@
       let ui = {
         route: 'dashboard', authTab: 'login', mobileDrawerOpen: false,
         dashCategory: 'SEMUA', dashSort: 'name_asc', dashSearch: '',
-        masterCategory: 'SEMUA', masterSearch: '', dbCategory: 'SEMUA', dbSearch: '',
+        masterCategory: 'SEMUA', masterSort: 'name_asc', masterSearch: '',
+        dbCategory: 'SEMUA', dbSort: 'name_asc', dbSearch: '',
+        inSort: 'date_desc', outSort: 'date_desc', retSort: 'date_desc', salesSort: 'date_desc',
         inItemId: '', outItemId: '', retItemId: '', retType: 'REJECT',
         posItemId: '', posUnitMode: 'unit', posPromoId: '', posCart: [], posCash: 0, posDiscount: 0, posNote: '',
         checkerDate: todayISO(), calendarMonth: todayISO().slice(0, 7), selectedCalDate: todayISO(),
@@ -280,6 +281,32 @@
         el.textContent = msg;
         container.appendChild(el);
         setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(-6px)'; setTimeout(() => el.remove(), 220); }, 3200);
+      }
+
+      /* Simpan draft form modal agar isian tidak hilang saat dropdown berubah */
+      function syncItemModalDraft() {
+        const form = document.getElementById('itemModalForm');
+        if (!form || ui.modal?.type !== 'item') return;
+        const d = ui.modal.data;
+        const fd = new FormData(form);
+        d.sku = String(fd.get('sku') ?? d.sku ?? '');
+        d.name = String(fd.get('name') ?? d.name ?? '');
+        d.isiPerKemasan = Math.max(1, num(fd.get('isiPerKemasan'), num(d.isiPerKemasan, 1)));
+        const sp = Math.max(0, num(fd.get('stockPacks'), 0));
+        const su = Math.max(0, num(fd.get('stockUnits'), 0));
+        d.stockPieces = sp * d.isiPerKemasan + su;
+        d.sellPricePerPack = Math.max(0, num(fd.get('sellPricePerPack'), 0));
+      }
+
+      function syncPromoModalDraft() {
+        const form = document.getElementById('promoModalForm');
+        if (!form || ui.modal?.type !== 'promo') return;
+        const d = ui.modal.data;
+        const fd = new FormData(form);
+        d.name = String(fd.get('name') ?? d.name ?? '');
+        d.value = num(fd.get('value'), num(d.value, 10));
+        d.startDate = String(fd.get('startDate') ?? d.startDate ?? todayISO());
+        d.endDate = String(fd.get('endDate') ?? d.endDate ?? '');
       }
 
       /* ======================== STORAGE & SYNC ======================== */
@@ -476,6 +503,17 @@
         return [keys.map(escCsv).join(','), ...rows.map(r => keys.map(k => escCsv(r[k])).join(','))].join('\n');
       }
 
+      /* Helper Sort */
+      function sortTransactions(list, mode) {
+        const arr = list.slice();
+        if (mode === 'date_asc') return arr.sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`));
+        if (mode === 'name_asc') return arr.sort((a, b) => (a.itemName || '').localeCompare(b.itemName || ''));
+        if (mode === 'name_desc') return arr.sort((a, b) => (b.itemName || '').localeCompare(a.itemName || ''));
+        if (mode === 'qty_desc') return arr.sort((a, b) => num(b.qtyPieces) - num(a.qtyPieces));
+        if (mode === 'qty_asc') return arr.sort((a, b) => num(a.qtyPieces) - num(b.qtyPieces));
+        return arr.sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`));
+      }
+
       /* ======================== PDF NOTA GENERATOR (jsPDF) ======================== */
       function getPaperDimensions(itemCount = 3) {
         const ps = state.settings.paperSize || '58';
@@ -511,7 +549,6 @@
         const isWide = dims.w >= 130;
         let y = isWide ? 18 : 9;
 
-        // Top accent bar for modern style
         if (isModern) {
           doc.setFillColor(5, 150, 105);
           doc.rect(0, 0, dims.w, isWide ? 6 : 3, 'F');
@@ -534,14 +571,12 @@
           y += isWide ? 5 : 3.6;
         }
 
-        // Divider
         doc.setDrawColor(100, 116, 139);
         if (isModern) doc.setLineDashPattern([], 0);
         else doc.setLineDashPattern([1, 1], 0);
         doc.line(margin, y, dims.w - margin, y);
         y += isWide ? 6 : 4;
 
-        // Metadata
         doc.setFontSize(isWide ? 9.5 : (dims.w <= 65 ? 6.8 : 8));
         doc.text(`No. Nota: ${sale.invoice}`, margin, y);
         if (isWide) doc.text(`Tanggal: ${sale.date} ${sale.time}`, dims.w - margin, y, { align: 'right' });
@@ -556,7 +591,6 @@
         doc.line(margin, y, dims.w - margin, y);
         y += isWide ? 6 : 4.2;
 
-        // Items
         sale.items.forEach(it => {
           doc.setFont(isModern ? 'helvetica' : 'courier', 'bold');
           const nameLines = doc.splitTextToSize(it.name, usableW * 0.68);
@@ -573,7 +607,6 @@
         doc.line(margin, y, dims.w - margin, y);
         y += isWide ? 6 : 4.2;
 
-        // Totals
         doc.text('Subtotal', margin, y);
         doc.text(rupiah(sale.subtotal), dims.w - margin, y, { align: 'right' });
         y += isWide ? 5 : 3.8;
@@ -646,9 +679,15 @@
       function handleDropdownSelect(ddId, val) {
         closeDropdownPortal();
         if (ddId === 'dashCategory') ui.dashCategory = val;
-        else if (ddId === 'masterCategory') ui.masterCategory = val;
-        else if (ddId === 'dbCategory') ui.dbCategory = val;
         else if (ddId === 'dashSort') ui.dashSort = val;
+        else if (ddId === 'masterCategory') ui.masterCategory = val;
+        else if (ddId === 'masterSort') ui.masterSort = val;
+        else if (ddId === 'dbCategory') ui.dbCategory = val;
+        else if (ddId === 'dbSort') ui.dbSort = val;
+        else if (ddId === 'inSort') ui.inSort = val;
+        else if (ddId === 'outSort') ui.outSort = val;
+        else if (ddId === 'retSort') ui.retSort = val;
+        else if (ddId === 'salesSort') ui.salesSort = val;
         else if (ddId === 'inItemId') ui.inItemId = val;
         else if (ddId === 'outItemId') ui.outItemId = val;
         else if (ddId === 'retItemId') ui.retItemId = val;
@@ -661,12 +700,25 @@
         else if (ddId === 'viewMode') { state.settings.viewMode = val; saveState(true); }
         else if (ddId === 'paperSize') { state.settings.paperSize = val; saveState(true); if (ui.modal?.type === 'receipt') { renderModal(); return; } }
         else if (ddId === 'receiptStyle') { state.settings.receiptStyle = val; saveState(true); if (ui.modal?.type === 'receipt') { renderModal(); return; } }
-        else if (ddId === 'modalItemSatKemasan' && ui.modal) { ui.modal.data.satuanKemasan = val; renderModal(); return; }
-        else if (ddId === 'modalItemSatIsi' && ui.modal) { ui.modal.data.satuanIsi = val; renderModal(); return; }
-        else if (ddId === 'modalPromoType' && ui.modal) { ui.modal.data.type = val; renderModal(); return; }
+        else if (ddId === 'modalItemSatKemasan' && ui.modal) {
+          syncItemModalDraft();
+          ui.modal.data.satuanKemasan = val;
+          renderModal(); return;
+        }
+        else if (ddId === 'modalItemSatIsi' && ui.modal) {
+          syncItemModalDraft();
+          ui.modal.data.satuanIsi = val;
+          renderModal(); return;
+        }
+        else if (ddId === 'modalPromoType' && ui.modal) {
+          syncPromoModalDraft();
+          ui.modal.data.type = val;
+          renderModal(); return;
+        }
         else if (ddId === 'modalItemCategory' && ui.modal) {
+          syncItemModalDraft();
           ui.modal.data.category = val;
-          if (state.automations.autoSku && !ui.modal.data.id) {
+          if (state.automations.autoSku && !ui.modal.data.id && !ui.modal.data.sku) {
             ui.modal.data.sku = generateAutoSku(ui.modal.data.name || 'BRG', val);
           }
           renderModal(); return;
@@ -725,6 +777,7 @@
           if (ui.dashSort === 'name_desc') return b.name.localeCompare(a.name);
           if (ui.dashSort === 'stock_asc') return num(a.stockPieces) - num(b.stockPieces);
           if (ui.dashSort === 'stock_desc') return num(b.stockPieces) - num(a.stockPieces);
+          if (ui.dashSort === 'price_asc') return num(a.sellPricePerPack) - num(b.sellPricePerPack);
           return num(b.sellPricePerPack) - num(a.sellPricePerPack);
         });
         const lowStockCount = state.automations.lowStockAlert ? state.items.filter(it => Math.floor(num(it.stockPieces) / Math.max(1, num(it.isiPerKemasan, 1))) <= num(it.minPackThreshold, 1)).length : 0;
@@ -752,7 +805,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                   <input type="text" id="dashSearchInput" value="${esc(ui.dashSearch)}" placeholder="Cari nama / SKU..." class="t-input px-3 py-2 rounded-xl text-xs font-semibold w-full sm:w-44" />
                   <div class="w-40">${renderDropdown({ id: 'dashCategory', value: ui.dashCategory, options: categories.map(c => ({ value: c, label: c === 'SEMUA' ? 'Semua Kategori' : c })) })}</div>
-                  <div class="w-40">${renderDropdown({ id: 'dashSort', value: ui.dashSort, options: [{ value: 'name_asc', label: 'Nama (A-Z)' }, { value: 'name_desc', label: 'Nama (Z-A)' }, { value: 'stock_asc', label: 'Stok Terkecil' }, { value: 'stock_desc', label: 'Stok Terbesar' }, { value: 'price_desc', label: 'Harga Tertinggi' }] })}</div>
+                  <div class="w-44">${renderDropdown({ id: 'dashSort', value: ui.dashSort, options: [{ value: 'name_asc', label: 'Nama (A-Z)' }, { value: 'name_desc', label: 'Nama (Z-A)' }, { value: 'stock_asc', label: 'Stok Terkecil' }, { value: 'stock_desc', label: 'Stok Terbesar' }, { value: 'price_asc', label: 'Harga Terendah' }, { value: 'price_desc', label: 'Harga Tertinggi' }] })}</div>
                   ${editable ? `<button type="button" data-action="open-item-modal" class="px-3.5 py-2 rounded-xl t-accent text-xs font-bold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Tambah</button>` : ''}
                 </div>
               </div>
@@ -784,7 +837,7 @@
       }
 
       function renderInView() {
-        const list = state.transactions.filter(t => t.type === 'in').slice().reverse();
+        const list = sortTransactions(state.transactions.filter(t => t.type === 'in'), ui.inSort);
         const item = state.items.find(x => x.id === ui.inItemId) || null;
         return `
           <div class="space-y-4">
@@ -799,7 +852,10 @@
               <button type="submit" class="px-4 py-2.5 rounded-xl t-accent text-xs font-extrabold">Simpan Barang Masuk</button>
             </form>
             <div class="t-surface border rounded-2xl p-4 space-y-3">
-              <h3 class="text-sm font-extrabold">Riwayat Barang Masuk</h3>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold">Riwayat Barang Masuk</h3>
+                <div class="w-44">${renderDropdown({ id: 'inSort', value: ui.inSort, options: [{ value: 'date_desc', label: 'Terbaru' }, { value: 'date_asc', label: 'Terlama' }, { value: 'name_asc', label: 'Nama (A-Z)' }, { value: 'name_desc', label: 'Nama (Z-A)' }, { value: 'qty_desc', label: 'Jumlah Terbesar' }, { value: 'qty_asc', label: 'Jumlah Terkecil' }] })}</div>
+              </div>
               <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">Tanggal</th><th class="p-2.5 border-b t-border">Barang</th><th class="p-2.5 border-b t-border">Jumlah</th><th class="p-2.5 border-b t-border">Keterangan</th><th class="p-2.5 border-b t-border">Oleh</th></tr></thead><tbody>
                 ${list.length === 0 ? `<tr><td colspan="5" class="p-5 text-center t-muted">Belum ada transaksi.</td></tr>` : list.map(tx => `<tr class="border-b t-border"><td class="p-2.5 cell-nowrap t-muted">${esc(tx.date)} ${esc(tx.time || '')}</td><td class="p-2.5 font-bold">${esc(tx.itemName)}</td><td class="p-2.5 font-extrabold text-emerald-600">+${esc(tx.qtyLabel)}</td><td class="p-2.5">${esc(tx.note || '-')}</td><td class="p-2.5 cell-nowrap">${esc(tx.byUser || '-')}</td></tr>`).join('')}
               </tbody></table></div>
@@ -808,7 +864,7 @@
       }
 
       function renderOutView() {
-        const list = state.transactions.filter(t => t.type === 'out').slice().reverse();
+        const list = sortTransactions(state.transactions.filter(t => t.type === 'out'), ui.outSort);
         const item = state.items.find(x => x.id === ui.outItemId) || null;
         return `
           <div class="space-y-4">
@@ -823,7 +879,10 @@
               <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Simpan Barang Keluar</button>
             </form>
             <div class="t-surface border rounded-2xl p-4 space-y-3">
-              <h3 class="text-sm font-extrabold">Riwayat Barang Keluar</h3>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold">Riwayat Barang Keluar</h3>
+                <div class="w-44">${renderDropdown({ id: 'outSort', value: ui.outSort, options: [{ value: 'date_desc', label: 'Terbaru' }, { value: 'date_asc', label: 'Terlama' }, { value: 'name_asc', label: 'Nama (A-Z)' }, { value: 'name_desc', label: 'Nama (Z-A)' }, { value: 'qty_desc', label: 'Jumlah Terbesar' }, { value: 'qty_asc', label: 'Jumlah Terkecil' }] })}</div>
+              </div>
               <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">Tanggal</th><th class="p-2.5 border-b t-border">Barang</th><th class="p-2.5 border-b t-border">Jumlah</th><th class="p-2.5 border-b t-border">Keterangan</th><th class="p-2.5 border-b t-border">Oleh</th></tr></thead><tbody>
                 ${list.length === 0 ? `<tr><td colspan="5" class="p-5 text-center t-muted">Belum ada transaksi.</td></tr>` : list.map(tx => `<tr class="border-b t-border"><td class="p-2.5 cell-nowrap t-muted">${esc(tx.date)} ${esc(tx.time || '')}</td><td class="p-2.5 font-bold">${esc(tx.itemName)}</td><td class="p-2.5 font-extrabold text-rose-600">-${esc(tx.qtyLabel)}</td><td class="p-2.5">${esc(tx.note || '-')}</td><td class="p-2.5 cell-nowrap">${esc(tx.byUser || '-')}</td></tr>`).join('')}
               </tbody></table></div>
@@ -832,7 +891,7 @@
       }
 
       function renderReturnsView() {
-        const list = state.returns.slice().reverse();
+        const list = sortTransactions(state.returns, ui.retSort);
         const item = state.items.find(x => x.id === ui.retItemId) || null;
         return `
           <div class="space-y-4">
@@ -847,7 +906,10 @@
               <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">Simpan Reject / Return</button>
             </form>
             <div class="t-surface border rounded-2xl p-4 space-y-3">
-              <h3 class="text-sm font-extrabold">Riwayat Reject / Return</h3>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold">Riwayat Reject / Return</h3>
+                <div class="w-44">${renderDropdown({ id: 'retSort', value: ui.retSort, options: [{ value: 'date_desc', label: 'Terbaru' }, { value: 'date_asc', label: 'Terlama' }, { value: 'name_asc', label: 'Nama (A-Z)' }, { value: 'name_desc', label: 'Nama (Z-A)' }, { value: 'qty_desc', label: 'Jumlah Terbesar' }, { value: 'qty_asc', label: 'Jumlah Terkecil' }] })}</div>
+              </div>
               <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">Tanggal</th><th class="p-2.5 border-b t-border">Jenis</th><th class="p-2.5 border-b t-border">Barang</th><th class="p-2.5 border-b t-border">Jumlah</th><th class="p-2.5 border-b t-border">Alasan</th></tr></thead><tbody>
                 ${list.length === 0 ? `<tr><td colspan="5" class="p-5 text-center t-muted">Belum ada data reject/return.</td></tr>` : list.map(r => `<tr class="border-b t-border"><td class="p-2.5 cell-nowrap t-muted">${esc(r.date)} ${esc(r.time || '')}</td><td class="p-2.5"><span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 font-bold text-[10px]">${esc(r.type)}</span></td><td class="p-2.5 font-bold">${esc(r.itemName)}</td><td class="p-2.5 font-extrabold text-rose-600">-${esc(r.qtyLabel)}</td><td class="p-2.5">${esc(r.note || '-')}</td></tr>`).join('')}
               </tbody></table></div>
@@ -898,14 +960,31 @@
         return { subtotal, discountAmount, promoLabel, total, cash, change };
       }
 
+      function updatePosTotalsUI() {
+        const calc = calcPosTotals();
+        const elSub = document.getElementById('posSubtotalVal');
+        const elDisc = document.getElementById('posDiscountVal');
+        const elTot = document.getElementById('posTotalVal');
+        const elChg = document.getElementById('posChangeVal');
+        if (elSub) elSub.textContent = rupiah(calc.subtotal);
+        if (elDisc) elDisc.textContent = `- ${rupiah(calc.discountAmount)}`;
+        if (elTot) elTot.textContent = rupiah(calc.total);
+        if (elChg) elChg.textContent = rupiah(calc.change);
+      }
+
       function renderPosView() {
         const activePromos = state.promos.filter(isPromoActive);
         const calc = calcPosTotals();
-        const recentSales = state.sales.slice().reverse().slice(0, 15);
+        const recentSales = state.sales.slice().sort((a, b) => {
+          if (ui.salesSort === 'date_asc') return `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
+          if (ui.salesSort === 'total_desc') return num(b.total) - num(a.total);
+          if (ui.salesSort === 'total_asc') return num(a.total) - num(b.total);
+          if (ui.salesSort === 'inv_asc') return (a.invoice || '').localeCompare(b.invoice || '');
+          return `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`);
+        }).slice(0, 20);
         return `
           <div class="space-y-4">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <!-- Panel Pilih Barang -->
               <div class="lg:col-span-7 space-y-4">
                 <form id="posAddForm" class="t-surface border rounded-2xl p-4 space-y-3">
                   <div class="flex items-center justify-between gap-2">
@@ -940,7 +1019,6 @@
                 </div>
               </div>
 
-              <!-- Panel Pembayaran -->
               <div class="lg:col-span-5 t-surface border rounded-2xl p-4 space-y-3 h-fit">
                 <h3 class="text-sm font-extrabold">Pembayaran & Nota PDF</h3>
                 <div><label class="block text-[11px] font-bold mb-1">Promo Aktif</label>${renderDropdown({ id: 'posPromoId', value: ui.posPromoId, placeholder: 'Tanpa promo', options: [{ value: '', label: 'Tanpa Promo' }, ...activePromos.map(p => ({ value: p.id, label: `${p.name} - ${getPromoBadge(p)}` }))] })}</div>
@@ -950,18 +1028,20 @@
                 </div>
                 <div><label class="block text-[11px] font-bold mb-1">Catatan Nota (Opsional)</label><input type="text" id="posNoteInput" value="${esc(ui.posNote)}" placeholder="Contoh: Pesanan atas nama Budi" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
                 <div class="p-3 rounded-xl t-subtle border space-y-1.5 text-xs">
-                  <div class="flex justify-between"><span class="t-muted">Subtotal</span><span class="font-bold">${rupiah(calc.subtotal)}</span></div>
-                  <div class="flex justify-between"><span class="t-muted">Diskon / Promo</span><span class="font-bold text-rose-600">- ${rupiah(calc.discountAmount)}</span></div>
-                  <div class="border-t t-border pt-1.5 flex justify-between text-sm font-black"><span>TOTAL</span><span class="text-emerald-600">${rupiah(calc.total)}</span></div>
-                  <div class="flex justify-between pt-1"><span class="t-muted">Kembalian</span><span class="font-bold">${rupiah(calc.change)}</span></div>
+                  <div class="flex justify-between"><span class="t-muted">Subtotal</span><span id="posSubtotalVal" class="font-bold">${rupiah(calc.subtotal)}</span></div>
+                  <div class="flex justify-between"><span class="t-muted">Diskon / Promo</span><span id="posDiscountVal" class="font-bold text-rose-600">- ${rupiah(calc.discountAmount)}</span></div>
+                  <div class="border-t t-border pt-1.5 flex justify-between text-sm font-black"><span>TOTAL</span><span id="posTotalVal" class="text-emerald-600">${rupiah(calc.total)}</span></div>
+                  <div class="flex justify-between pt-1"><span class="t-muted">Kembalian</span><span id="posChangeVal" class="font-bold">${rupiah(calc.change)}</span></div>
                 </div>
                 <button type="button" data-action="pos-checkout" class="w-full py-3 rounded-xl t-accent text-xs font-extrabold flex items-center justify-center gap-2"><i data-lucide="printer" class="w-4 h-4"></i> Bayar & Buka Nota PDF</button>
               </div>
             </div>
 
-            <!-- Riwayat Transaksi POS -->
             <div class="t-surface border rounded-2xl p-4 space-y-3">
-              <h3 class="text-sm font-extrabold">Riwayat Transaksi POS</h3>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold">Riwayat Transaksi POS</h3>
+                <div class="w-44">${renderDropdown({ id: 'salesSort', value: ui.salesSort, options: [{ value: 'date_desc', label: 'Terbaru' }, { value: 'date_asc', label: 'Terlama' }, { value: 'total_desc', label: 'Total Tertinggi' }, { value: 'total_asc', label: 'Total Terendah' }, { value: 'inv_asc', label: 'No. Nota (A-Z)' }] })}</div>
+              </div>
               <div class="auto-table-wrap border t-border">
                 <table class="auto-table text-xs">
                   <thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">No. Nota</th><th class="p-2.5 border-b t-border">Tanggal</th><th class="p-2.5 border-b t-border">Item</th><th class="p-2.5 border-b t-border">Total</th><th class="p-2.5 border-b t-border">Kasir</th><th class="p-2.5 border-b t-border text-right">Nota PDF</th></tr></thead>
@@ -998,12 +1078,34 @@
       }
 
       function renderMasterView() {
-        const items = state.items.filter(i => (ui.masterCategory === 'SEMUA' || i.category === ui.masterCategory) && (!ui.masterSearch || i.name.toLowerCase().includes(ui.masterSearch.toLowerCase())));
+        const categories = ['SEMUA', ...getAllCategories()];
+        let items = state.items.filter(i => {
+          const matchCat = ui.masterCategory === 'SEMUA' || i.category === ui.masterCategory;
+          const q = ui.masterSearch.trim().toLowerCase();
+          return matchCat && (!q || i.name.toLowerCase().includes(q) || (i.sku || '').toLowerCase().includes(q));
+        });
+        items.sort((a, b) => {
+          if (ui.masterSort === 'name_asc') return a.name.localeCompare(b.name);
+          if (ui.masterSort === 'name_desc') return b.name.localeCompare(a.name);
+          if (ui.masterSort === 'price_desc') return num(b.sellPricePerPack) - num(a.sellPricePerPack);
+          if (ui.masterSort === 'price_asc') return num(a.sellPricePerPack) - num(b.sellPricePerPack);
+          const uA = num(a.sellPricePerUnit || (num(a.sellPricePerPack) / Math.max(1, num(a.isiPerKemasan, 1))));
+          const uB = num(b.sellPricePerUnit || (num(b.sellPricePerPack) / Math.max(1, num(b.isiPerKemasan, 1))));
+          if (ui.masterSort === 'unit_price_desc') return uB - uA;
+          if (ui.masterSort === 'unit_price_asc') return uA - uB;
+          if (ui.masterSort === 'isi_desc') return num(b.isiPerKemasan, 1) - num(a.isiPerKemasan, 1);
+          return a.name.localeCompare(b.name);
+        });
         return `
           <div class="t-surface border rounded-2xl p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
               <h2 class="text-sm font-extrabold">Master & Daftar Harga</h2>
-              <button type="button" data-action="open-item-modal" class="px-3.5 py-2 rounded-xl t-accent text-xs font-bold">+ Tambah Barang</button>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="text" id="masterSearchInput" value="${esc(ui.masterSearch)}" placeholder="Cari nama / SKU..." class="t-input px-3 py-2 rounded-xl text-xs font-semibold w-full sm:w-44" />
+                <div class="w-40">${renderDropdown({ id: 'masterCategory', value: ui.masterCategory, options: categories.map(c => ({ value: c, label: c === 'SEMUA' ? 'Semua Kategori' : c })) })}</div>
+                <div class="w-48">${renderDropdown({ id: 'masterSort', value: ui.masterSort, options: [{ value: 'name_asc', label: 'Nama (A-Z)' }, { value: 'name_desc', label: 'Nama (Z-A)' }, { value: 'price_desc', label: 'Harga Kemasan Tertinggi' }, { value: 'price_asc', label: 'Harga Kemasan Terendah' }, { value: 'unit_price_desc', label: 'Harga Isi Tertinggi' }, { value: 'unit_price_asc', label: 'Harga Isi Terendah' }, { value: 'isi_desc', label: 'Isi Terbanyak' }] })}</div>
+                <button type="button" data-action="open-item-modal" class="px-3.5 py-2 rounded-xl t-accent text-xs font-bold">+ Tambah</button>
+              </div>
             </div>
             <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">SKU</th><th class="p-2.5 border-b t-border">Nama</th><th class="p-2.5 border-b t-border">Isi/Kemasan</th><th class="p-2.5 border-b t-border">Harga/Kemasan</th><th class="p-2.5 border-b t-border">Harga/Isi</th><th class="p-2.5 border-b t-border text-right">Edit</th></tr></thead><tbody>
               ${items.length === 0 ? `<tr><td colspan="6" class="p-5 text-center t-muted">Belum ada data.</td></tr>` : items.map(it => `<tr class="border-b t-border"><td class="p-2.5 font-mono">${esc(it.sku)}</td><td class="p-2.5 font-bold">${esc(it.name)}</td><td class="p-2.5">${num(it.isiPerKemasan, 1)} ${esc(it.satuanIsi)}/${esc(it.satuanKemasan)}</td><td class="p-2.5 font-bold">${rupiah(it.sellPricePerPack)}</td><td class="p-2.5 font-bold text-emerald-600">${rupiah(it.sellPricePerUnit || (num(it.sellPricePerPack) / Math.max(1, num(it.isiPerKemasan, 1))))}</td><td class="p-2.5 text-right"><button type="button" data-action="edit-item" data-id="${esc(it.id)}" class="px-2.5 py-1 rounded-lg t-subtle border font-bold text-[11px]">Edit</button></td></tr>`).join('')}
@@ -1079,11 +1181,35 @@
       }
 
       function renderDbInputView() {
+        const categories = ['SEMUA', ...getAllCategories()];
+        let items = state.items.filter(it => {
+          const matchCat = ui.dbCategory === 'SEMUA' || it.category === ui.dbCategory;
+          const q = ui.dbSearch.trim().toLowerCase();
+          return matchCat && (!q || it.name.toLowerCase().includes(q) || (it.sku || '').toLowerCase().includes(q));
+        });
+        items.sort((a, b) => {
+          const assetA = (num(a.stockPieces) / Math.max(1, num(a.isiPerKemasan, 1))) * num(a.sellPricePerPack);
+          const assetB = (num(b.stockPieces) / Math.max(1, num(b.isiPerKemasan, 1))) * num(b.sellPricePerPack);
+          if (ui.dbSort === 'name_asc') return a.name.localeCompare(b.name);
+          if (ui.dbSort === 'name_desc') return b.name.localeCompare(a.name);
+          if (ui.dbSort === 'stock_asc') return num(a.stockPieces) - num(b.stockPieces);
+          if (ui.dbSort === 'stock_desc') return num(b.stockPieces) - num(a.stockPieces);
+          if (ui.dbSort === 'asset_desc') return assetB - assetA;
+          if (ui.dbSort === 'asset_asc') return assetA - assetB;
+          return a.name.localeCompare(b.name);
+        });
         return `
           <div class="t-surface border rounded-2xl p-4 space-y-3">
-            <h2 class="text-sm font-extrabold">Database Stok Lengkap</h2>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold">Database Stok Lengkap</h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="text" id="dbSearchInput" value="${esc(ui.dbSearch)}" placeholder="Cari nama / SKU..." class="t-input px-3 py-2 rounded-xl text-xs font-semibold w-full sm:w-44" />
+                <div class="w-40">${renderDropdown({ id: 'dbCategory', value: ui.dbCategory, options: categories.map(c => ({ value: c, label: c === 'SEMUA' ? 'Semua Kategori' : c })) })}</div>
+                <div class="w-44">${renderDropdown({ id: 'dbSort', value: ui.dbSort, options: [{ value: 'name_asc', label: 'Nama (A-Z)' }, { value: 'name_desc', label: 'Nama (Z-A)' }, { value: 'stock_asc', label: 'Stok Terkecil' }, { value: 'stock_desc', label: 'Stok Terbesar' }, { value: 'asset_desc', label: 'Nilai Aset Tertinggi' }, { value: 'asset_asc', label: 'Nilai Aset Terendah' }] })}</div>
+              </div>
+            </div>
             <div class="auto-table-wrap border t-border"><table class="auto-table text-xs"><thead class="t-subtle"><tr class="text-left font-bold t-muted"><th class="p-2.5 border-b t-border">SKU</th><th class="p-2.5 border-b t-border">Nama</th><th class="p-2.5 border-b t-border">Kategori</th><th class="p-2.5 border-b t-border">Total Isi</th><th class="p-2.5 border-b t-border">Nilai Aset</th></tr></thead><tbody>
-              ${state.items.length === 0 ? `<tr><td colspan="5" class="p-5 text-center t-muted">Belum ada data.</td></tr>` : state.items.map(it => {
+              ${items.length === 0 ? `<tr><td colspan="5" class="p-5 text-center t-muted">Belum ada data.</td></tr>` : items.map(it => {
                 const isiPer = Math.max(1, num(it.isiPerKemasan, 1));
                 const asset = (num(it.stockPieces) / isiPer) * num(it.sellPricePerPack);
                 return `<tr class="border-b t-border"><td class="p-2.5 font-mono">${esc(it.sku)}</td><td class="p-2.5 font-bold">${esc(it.name)}</td><td class="p-2.5">${esc(it.category)}</td><td class="p-2.5 font-bold">${num(it.stockPieces)} ${esc(it.satuanIsi)}</td><td class="p-2.5 font-extrabold">${rupiah(asset)}</td></tr>`;
@@ -1155,7 +1281,6 @@
               </div>
             </div>
 
-
             ${admin ? `
             <div class="t-surface border border-rose-500/30 rounded-2xl p-4 space-y-3">
               <div class="flex items-center gap-2 text-rose-600">
@@ -1224,7 +1349,6 @@
           container.innerHTML = `
             <div class="fixed inset-0 z-[9000] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-action="close-modal-backdrop">
               <div class="w-full max-w-4xl t-surface border rounded-2xl shadow-2xl p-5 max-h-[92vh] overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-5">
-                <!-- Panel Pengaturan Kertas & Gaya -->
                 <div class="md:col-span-5 space-y-3 no-print">
                   <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">Pengaturan Nota & Kertas PDF</h3><button type="button" data-action="close-modal" class="w-8 h-8 rounded-lg t-subtle border font-bold md:hidden">&times;</button></div>
                   <div><label class="block text-[11px] font-bold mb-1">Gaya Nota</label>${renderDropdown({ id: 'receiptStyle', value: state.settings.receiptStyle || 'thermal', options: [{ value: 'thermal', label: 'Klasik Thermal' }, { value: 'modern', label: 'Modern Minimalis' }] })}</div>
@@ -1242,7 +1366,6 @@
                     <button type="button" data-action="close-modal" class="w-full py-2 rounded-xl t-subtle border text-xs font-bold">Tutup</button>
                   </div>
                 </div>
-                <!-- Preview Nota -->
                 <div class="md:col-span-7 flex items-start justify-center bg-slate-100 rounded-xl p-4 overflow-x-auto">
                   <div id="printableReceipt" class="receipt-box ${isModern ? 'receipt-modern' : 'receipt-thermal'}" style="width:${previewW}px;">
                     <div class="text-center font-extrabold text-sm">${esc(state.app.storeName || state.app.name)}</div>
@@ -1271,18 +1394,18 @@
               </div>
             </div>`;
         } else if (ui.modal.type === 'promo') {
-          const d = ui.modal.data || { type: 'PERCENT' };
+          const d = ui.modal.data || { type: 'PERCENT', name: '', value: 10, startDate: todayISO(), endDate: '' };
           container.innerHTML = `
             <div class="fixed inset-0 z-[9000] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" data-action="close-modal-backdrop">
               <div class="w-full max-w-md t-surface border rounded-2xl shadow-2xl p-5 space-y-3">
                 <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold">Tambah Promo Baru</h3><button type="button" data-action="close-modal" class="w-8 h-8 rounded-lg t-subtle border font-bold">&times;</button></div>
                 <form id="promoModalForm" class="space-y-3">
-                  <div><label class="block text-[11px] font-bold mb-1">Nama Promo</label><input type="text" name="name" required placeholder="Contoh: Promo Akhir Tahun" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
+                  <div><label class="block text-[11px] font-bold mb-1">Nama Promo</label><input type="text" name="name" required value="${esc(d.name || '')}" placeholder="Contoh: Promo Akhir Tahun" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
                   <div><label class="block text-[11px] font-bold mb-1">Tipe Promo</label>${renderDropdown({ id: 'modalPromoType', value: d.type, options: [{ value: 'PERCENT', label: 'Diskon Persen (%)' }, { value: 'AMOUNT', label: 'Potongan Nominal (Rp)' }] })}</div>
-                  <div><label class="block text-[11px] font-bold mb-1">Nilai (${d.type === 'PERCENT' ? '%' : 'Rp'})</label><input type="number" name="value" min="1" required value="10" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
+                  <div><label class="block text-[11px] font-bold mb-1">Nilai (${d.type === 'PERCENT' ? '%' : 'Rp'})</label><input type="number" name="value" min="1" required value="${num(d.value, 10)}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
                   <div class="grid grid-cols-2 gap-2">
-                    <div><label class="block text-[11px] font-bold mb-1">Mulai</label><input type="date" name="startDate" value="${todayISO()}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
-                    <div><label class="block text-[11px] font-bold mb-1">Selesai</label><input type="date" name="endDate" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
+                    <div><label class="block text-[11px] font-bold mb-1">Mulai</label><input type="date" name="startDate" value="${esc(d.startDate || todayISO())}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
+                    <div><label class="block text-[11px] font-bold mb-1">Selesai</label><input type="date" name="endDate" value="${esc(d.endDate || '')}" class="t-input w-full px-3 py-2 rounded-xl text-xs" /></div>
                   </div>
                   <div class="flex justify-end gap-2 pt-2"><button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl t-subtle border text-xs font-bold">Batal</button><button type="submit" class="px-4 py-2 rounded-xl t-accent text-xs font-extrabold">Simpan Promo</button></div>
                 </form>
@@ -1406,7 +1529,7 @@
         } else if (action === 'open-item-modal') {
           if (!canEditData()) { showToast('Butuh persetujuan Admin.', 'warning'); return; }
           const defCat = getAllCategories()[0] || 'Umum';
-          ui.modal = { type: 'item', data: { category: defCat, sku: state.automations.autoSku ? generateAutoSku('BRG', defCat) : '', satuanKemasan: 'Dus', isiPerKemasan: 12, satuanIsi: 'Pcs', stockPieces: 0, sellPricePerPack: 0 } };
+          ui.modal = { type: 'item', data: { category: defCat, sku: state.automations.autoSku ? generateAutoSku('BRG', defCat) : '', name: '', satuanKemasan: 'Dus', isiPerKemasan: 12, satuanIsi: 'Pcs', stockPieces: 0, sellPricePerPack: 0 } };
           renderModal();
         } else if (action === 'edit-item') {
           if (!canEditData()) return;
@@ -1417,7 +1540,7 @@
           state.items = state.items.filter(x => x.id !== actEl.getAttribute('data-id'));
           saveState(); showToast('Barang dihapus.', 'info'); renderApp();
         } else if (action === 'open-promo-modal') {
-          ui.modal = { type: 'promo', data: { type: 'PERCENT' } }; renderModal();
+          ui.modal = { type: 'promo', data: { type: 'PERCENT', name: '', value: 10, startDate: todayISO(), endDate: '' } }; renderModal();
         } else if (action === 'delete-promo') {
           state.promos = state.promos.filter(p => p.id !== actEl.getAttribute('data-id'));
           saveState(); renderApp();
@@ -1448,7 +1571,6 @@
         } else if (action === 'pos-checkout') {
           if (!ui.posCart.length) { showToast('Keranjang masih kosong!', 'warning'); return; }
           const calc = calcPosTotals();
-          // Deduct stock
           ui.posCart.forEach(c => {
             const it = state.items.find(x => x.id === c.itemId);
             if (it) it.stockPieces = Math.max(0, num(it.stockPieces) - c.pieces);
@@ -1626,8 +1748,10 @@
 
       document.addEventListener('input', (e) => {
         if (e.target.id === 'dashSearchInput') { ui.dashSearch = e.target.value; renderApp(); const i = document.getElementById('dashSearchInput'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
-        else if (e.target.id === 'posDiscountInput') { ui.posDiscount = num(e.target.value, 0); renderApp(); const i = document.getElementById('posDiscountInput'); if (i) i.focus(); }
-        else if (e.target.id === 'posCashInput') { ui.posCash = num(e.target.value, 0); renderApp(); const i = document.getElementById('posCashInput'); if (i) i.focus(); }
+        else if (e.target.id === 'masterSearchInput') { ui.masterSearch = e.target.value; renderApp(); const i = document.getElementById('masterSearchInput'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+        else if (e.target.id === 'dbSearchInput') { ui.dbSearch = e.target.value; renderApp(); const i = document.getElementById('dbSearchInput'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+        else if (e.target.id === 'posDiscountInput') { ui.posDiscount = num(e.target.value, 0); updatePosTotalsUI(); }
+        else if (e.target.id === 'posCashInput') { ui.posCash = num(e.target.value, 0); updatePosTotalsUI(); }
         else if (e.target.id === 'posNoteInput') { ui.posNote = e.target.value; }
         else if (e.target.id === 'customPaperWInput') { state.settings.customPaperW = num(e.target.value, 80); saveState(true); }
         else if (e.target.id === 'customPaperHInput') { state.settings.customPaperH = num(e.target.value, 150); saveState(true); }
@@ -1636,6 +1760,15 @@
       checkUrlEmbeddedSync();
       renderApp();
     })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then((reg) => console.log('Service Worker terdaftar:', reg.scope))
+          .catch((err) => console.log('Service Worker gagal:', err));
+      });
+    }
   </script>
 </body>
 </html>
